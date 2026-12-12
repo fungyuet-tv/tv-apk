@@ -9,17 +9,29 @@ android {
     defaultConfig {
         applicationId "com.fungyuet.tvlauncher"
         minSdk 21
-        targetSdk 33
-        versionCode 1
-        versionName "1.0.0"
+        targetSdk 30
+        versionCode 2
+        versionName "1.0.1"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("release.keystore")
+            storePassword "fungyuet888"
+            keyAlias "fungyuet"
+            keyPassword "fungyuet888"
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
         }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
