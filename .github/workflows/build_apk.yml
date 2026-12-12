@@ -17,12 +17,21 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Generate Official Hotel Keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore app/release.keystore \
+            -alias fungyuet \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass fungyuet888 -keypass fungyuet888 \
+            -dname "CN=FungYuet Resort, OU=IT, O=FungYuet, L=Sihanoukville, ST=Preah Sihanouk, C=KH"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.2'
 
-      - name: Build Release APK
+      - name: Build Signed Release APK
         run: gradle assembleRelease
 
       - name: Upload FungYuet_TV.apk
