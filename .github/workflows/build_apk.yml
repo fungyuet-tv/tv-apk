@@ -2,6 +2,7 @@ name: Build FungYuet TV APK
 
 on:
   push:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
@@ -17,19 +18,48 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Official Hotel Keystore
+      - name: Fetch Official Hotel Logo & Generate TV Icons
         run: |
-          keytool -genkeypair -v \
-            -keystore app/release.keystore \
-            -alias fungyuet \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass fungyuet888 -keypass fungyuet888 \
-            -dname "CN=FungYuet Resort, OU=IT, O=FungYuet, L=Sihanoukville, ST=Preah Sihanouk, C=KH"
+          sudo apt-get update && sudo apt-get install -y imagemagick curl
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-hdpi
+          mkdir -p app/src/main/res/mipmap-xhdpi
+          mkdir -p app/src/main/res/mipmap-xxhdpi
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+
+          # 自动从你的服务器拉取金底 FY 官方 Logo (若超时则自动绘制黑金高定 FY 徽章兜底)
+          curl -f -s -L "http://fy9999.top/logo1.png" -o raw_logo.png || curl -f -s -L "https://fungyuet.com/logo1.png" -o raw_logo.png || true
+          if [ ! -s raw_logo.png ]; then
+            convert -size 512x512 xc:"#14110E" -fill "#DABA7E" -draw "roundrectangle 24,24 488,488 96,96" \
+              -fill "#14110E" -draw "roundrectangle 38,38 474,474 84,84" \
+              -fill "#F2DAB0" -gravity center -pointsize 210 -font DejaVu-Serif-Bold -annotate +0+0 "FY" raw_logo.png
+          fi
+
+          # 生成各分辨率高清桌面与安装器 Logo 图标
+          convert raw_logo.png -resize 72x72!   app/src/main/res/mipmap-hdpi/ic_launcher.png
+          convert raw_logo.png -resize 96x96!   app/src/main/res/mipmap-xhdpi/ic_launcher.png
+          convert raw_logo.png -resize 144x144! app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+          convert raw_logo.png -resize 192x192! app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/drawable/ic_launcher.png
+
+          # 生成 Android TV 专属 320x180 桌面宽幅金边 Banner
+          convert -size 320x180 xc:"#120F0C" \
+            \( raw_logo.png -resize 110x110 \) -gravity west -geometry +28+0 -composite \
+            -fill "#F2DAB0" -gravity west -pointsize 22 -font DejaVu-Sans-Bold -annotate +156-12 "FUNG YUET" \
+            -fill "#DABA7E" -gravity west -pointsize 13 -font DejaVu-Sans -annotate +156+16 "SMART TV OS" \
+            app/src/main/res/drawable/tv_banner.png
+
+      - name: Generate Formal Commercial Keystore
+        run: |
+          if [ ! -f app/release.keystore ]; then
+            keytool -genkey -v -keystore app/release.keystore \
+              -alias fungyuet -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass fungyuet888 -keypass fungyuet888 \
+              -dname "CN=FungYuet Resort, OU=IT, O=FungYuet, L=Sihanoukville, ST=Preah Sihanouk, C=KH"
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.2'
 
       - name: Build Signed Release APK
         run: gradle assembleRelease
@@ -38,4 +68,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FungYuet_TV_Installer
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/*.apk
