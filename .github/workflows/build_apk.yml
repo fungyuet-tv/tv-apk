@@ -118,7 +118,7 @@ jobs:
                   minSdk 21
                   targetSdk 28
                   versionCode {BUILD_TS // 10}
-                  versionName "11.2-GUEST-PURE"
+                  versionName "12.0-ZERO-LEAK"
               }}
               lint {{
                   checkReleaseBuilds false
@@ -703,22 +703,32 @@ jobs:
           import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.net.ConnectivityManager;
+          import android.net.NetworkInfo;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
           import android.os.Handler;
           import android.os.Looper;
           import android.provider.Settings;
+          import android.util.TypedValue;
+          import android.view.Gravity;
           import android.view.KeyEvent;
           import android.view.View;
           import android.view.WindowManager;
           import android.webkit.CookieManager;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebResourceResponse;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import android.widget.FrameLayout;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
           import android.widget.Toast;
 
           import androidx.core.content.FileProvider;
@@ -746,6 +756,10 @@ jobs:
               private static MainActivity activeInstance = null;
 
               private WebView mainWebView;
+              private LinearLayout offlineCoverView;
+              private TextView offlineStatusTv;
+              private boolean pageLoadFailed = false;
+              private final Runnable retryLoadRunnable = () -> loadPortalUrl(false);
               private final Handler handler = new Handler(Looper.getMainLooper());
               private long localBuildTs = 0;
               private File pendingOtaApk = null;
@@ -802,17 +816,76 @@ jobs:
                       cm.setAcceptThirdPartyCookies(mainWebView, true);
                   }
 
+                  // 原生黑金断网/连网过渡帷幕：断网或路由器未就绪时 100% 遮蔽底层错误，绝不暴露任何服务器域名或网址！
+                  offlineCoverView = new LinearLayout(this);
+                  offlineCoverView.setOrientation(LinearLayout.VERTICAL);
+                  offlineCoverView.setGravity(Gravity.CENTER);
+                  offlineCoverView.setBackgroundColor(Color.parseColor("#0B0907"));
+                  offlineCoverView.setVisibility(View.GONE);
+
+                  TextView ofTitle = new TextView(this);
+                  ofTitle.setText("FUNG YUET RESORT");
+                  ofTitle.setTextColor(Color.parseColor("#F2D6A2"));
+                  ofTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
+                  ofTitle.setTypeface(Typeface.SERIF, Typeface.BOLD);
+                  ofTitle.setLetterSpacing(0.26f);
+                  ofTitle.setGravity(Gravity.CENTER);
+
+                  TextView ofKh = new TextView(this);
+                  ofKh.setText("ហ្វុង យៀត រីសត ហូថែល · 枫悦度假酒店");
+                  ofKh.setTextColor(Color.parseColor("#C9AE7E"));
+                  ofKh.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                  ofKh.setPadding(0, 16, 0, 0);
+                  ofKh.setGravity(Gravity.CENTER);
+
+                  offlineStatusTv = new TextView(this);
+                  offlineStatusTv.setText("正在连接客房高速网络 · Connecting to Suite Network...");
+                  offlineStatusTv.setTextColor(Color.parseColor("#8A7B63"));
+                  offlineStatusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                  offlineStatusTv.setPadding(0, 32, 0, 0);
+                  offlineStatusTv.setGravity(Gravity.CENTER);
+
+                  offlineCoverView.addView(ofTitle);
+                  offlineCoverView.addView(ofKh);
+                  offlineCoverView.addView(offlineStatusTv);
+
                   mainWebView.setWebChromeClient(new WebChromeClient());
                   mainWebView.setWebViewClient(new WebViewClient() {
                       @Override
                       public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
-                          if (failingUrl != null && failingUrl.contains("fy9999.top")) {
-                              handler.postDelayed(() -> loadPortalUrl(false), 2500);
+                          handleMainFrameOffline(view, failingUrl, true);
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null) {
+                              String u = request.getUrl() != null ? request.getUrl().toString() : "";
+                              handleMainFrameOffline(view, u, request.isForMainFrame());
+                          }
+                      }
+
+                      @Override
+                      public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null && request.isForMainFrame()) {
+                              int code = errorResponse != null ? errorResponse.getStatusCode() : 0;
+                              if (code >= 500) {
+                                  handleMainFrameOffline(view, request.getUrl() != null ? request.getUrl().toString() : "", true);
+                              }
+                          }
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          if (url != null && !url.startsWith("about:blank") && !pageLoadFailed) {
+                              mainWebView.setVisibility(View.VISIBLE);
+                              if (offlineCoverView != null) offlineCoverView.setVisibility(View.GONE);
                           }
                       }
                   });
 
                   root.addView(mainWebView, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  root.addView(offlineCoverView, new FrameLayout.LayoutParams(
                           FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                   setContentView(root);
 
@@ -996,7 +1069,45 @@ jobs:
                   loadPortalUrl(true);
               }
 
+              private boolean isNetworkConnected() {
+                  try {
+                      ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                      if (cm == null) return false;
+                      NetworkInfo ni = cm.getActiveNetworkInfo();
+                      return ni != null && ni.isConnected();
+                  } catch (Exception e) {
+                      return true;
+                  }
+              }
+
+              private void handleMainFrameOffline(WebView view, String failingUrl, boolean isMainFrame) {
+                  if (!isMainFrame) return;
+                  pageLoadFailed = true;
+                  try {
+                      // 立即清空默认报错页并隐藏 WebView，杜绝任何域名/URL在屏幕上闪现！
+                      if (view != null) {
+                          view.stopLoading();
+                          view.setVisibility(View.INVISIBLE);
+                          view.loadUrl("about:blank");
+                      }
+                  } catch (Exception ignored) {}
+                  if (offlineCoverView != null) {
+                      offlineCoverView.setVisibility(View.VISIBLE);
+                  }
+                  handler.removeCallbacks(retryLoadRunnable);
+                  handler.postDelayed(retryLoadRunnable, 2200);
+              }
+
               private void loadPortalUrl(boolean forceBootCurtain) {
+                  handler.removeCallbacks(retryLoadRunnable);
+                  if (!isNetworkConnected()) {
+                      pageLoadFailed = true;
+                      if (mainWebView != null) mainWebView.setVisibility(View.INVISIBLE);
+                      if (offlineCoverView != null) offlineCoverView.setVisibility(View.VISIBLE);
+                      handler.postDelayed(retryLoadRunnable, 1800);
+                      return;
+                  }
+                  pageLoadFailed = false;
                   SharedPreferences sp = getSharedPreferences("fy_tv_prefs", MODE_PRIVATE);
                   String savedRoom = sp.getString("room_no", "");
                   String lanIp = getValidLocalIp();
