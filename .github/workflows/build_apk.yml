@@ -18,90 +18,47 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Official Hotel Logo & TV Banner (Zero-Dependency Java)
+      - name: Fetch Official Logo & Build TV Icons
         run: |
-          mkdir -p app/src/main/res/drawable
-          mkdir -p app/src/main/res/mipmap-hdpi
-          mkdir -p app/src/main/res/mipmap-xhdpi
-          mkdir -p app/src/main/res/mipmap-xxhdpi
-          mkdir -p app/src/main/res/mipmap-xxxhdpi
+          python3 -m pip install --quiet Pillow
+          python3 -c '
+          import os, urllib.request
+          from PIL import Image, ImageDraw, ImageFont
 
-          curl -f -s -L --max-time 10 "http://fy9999.top/logo1.png" -o raw_logo.png || curl -f -s -L --max-time 10 "https://fungyuet.com/logo1.png" -o raw_logo.png || true
+          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
+              os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
 
-          cat << 'EOF' > IconGen.java
-          import java.awt.*;
-          import java.awt.geom.*;
-          import java.awt.image.BufferedImage;
-          import java.io.File;
-          import javax.imageio.ImageIO;
+          # 清理可能引起资源冲突的旧自适应图标目录
+          os.system("rm -rf app/src/main/res/mipmap-anydpi* app/src/main/res/drawable/ic_launcher*")
 
-          public class IconGen {
-              public static void main(String[] args) throws Exception {
-                  BufferedImage src = null;
-                  File f = new File("raw_logo.png");
-                  if (f.exists() && f.length() > 100) {
-                      try { src = ImageIO.read(f); } catch (Exception ignored) {}
-                  }
-                  if (src == null) {
-                      src = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
-                      Graphics2D g = src.createGraphics();
-                      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                      g.setColor(new Color(0x14, 0x11, 0x0E));
-                      g.fill(new RoundRectangle2D.Float(0, 0, 512, 512, 110, 110));
-                      g.setColor(new Color(0xDA, 0xBA, 0x7E));
-                      g.setStroke(new BasicStroke(16f));
-                      g.draw(new RoundRectangle2D.Float(20, 20, 472, 472, 96, 96));
-                      g.setColor(new Color(0xF2, 0xDA, 0xB0));
-                      g.setFont(new Font(Font.SERIF, Font.BOLD, 210));
-                      FontMetrics fm = g.getFontMetrics();
-                      int x = (512 - fm.stringWidth("FY")) / 2;
-                      int y = ((512 - fm.getHeight()) / 2) + fm.getAscent();
-                      g.drawString("FY", x, y);
-                      g.dispose();
-                  }
+          logo = None
+          for url in ["http://fy9999.top/logo1.png", "https://fungyuet.com/logo1.png"]:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=8) as r:
+                      with open("raw_logo.png", "wb") as f:
+                          f.write(r.read())
+                  logo = Image.open("raw_logo.png").convert("RGBA")
+                  break
+              except Exception:
+                  pass
 
-                  saveScaled(src, 72, 72, "app/src/main/res/mipmap-hdpi/ic_launcher.png");
-                  saveScaled(src, 96, 96, "app/src/main/res/mipmap-xhdpi/ic_launcher.png");
-                  saveScaled(src, 144, 144, "app/src/main/res/mipmap-xxhdpi/ic_launcher.png");
-                  saveScaled(src, 192, 192, "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png");
-                  saveScaled(src, 192, 192, "app/src/main/res/drawable/ic_launcher.png");
+          if logo is None:
+              logo = Image.new("RGBA", (512, 512), (20, 17, 14, 255))
+              dr = ImageDraw.Draw(logo)
+              dr.rounded_rectangle([20, 20, 492, 492], radius=90, outline=(218, 186, 126, 255), width=16)
 
-                  // 生成 320x180 Android TV 桌面金边横幅 Banner
-                  BufferedImage banner = new BufferedImage(320, 180, BufferedImage.TYPE_INT_ARGB);
-                  Graphics2D gb = banner.createGraphics();
-                  gb.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                  gb.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                  gb.setColor(new Color(0x12, 0x0F, 0x0C));
-                  gb.fillRect(0, 0, 320, 180);
-                  gb.setColor(new Color(0xDA, 0xBA, 0x7E));
-                  gb.setStroke(new BasicStroke(3f));
-                  gb.drawRect(2, 2, 316, 176);
-                  gb.drawImage(src, 26, 35, 110, 110, null);
-                  gb.setColor(new Color(0xF2, 0xDA, 0xB0));
-                  gb.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
-                  gb.drawString("FUNG YUET", 152, 84);
-                  gb.setColor(new Color(0xDA, 0xBA, 0x7E));
-                  gb.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
-                  gb.drawString("SMART TV OS", 152, 108);
-                  gb.dispose();
-                  ImageIO.write(banner, "PNG", new File("app/src/main/res/drawable/tv_banner.png"));
-              }
+          for sz, folder in [(72, "mipmap-hdpi"), (96, "mipmap-xhdpi"), (144, "mipmap-xxhdpi"), (192, "mipmap-xxxhdpi")]:
+              ic = logo.resize((sz, sz), Image.LANCZOS)
+              ic.save(f"app/src/main/res/{folder}/ic_launcher.png", "PNG")
 
-              static void saveScaled(BufferedImage src, int w, int h, String path) throws Exception {
-                  BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-                  Graphics2D g = out.createGraphics();
-                  g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                  g.drawImage(src, 0, 0, w, h, null);
-                  g.dispose();
-                  ImageIO.write(out, "PNG", new File(path));
-              }
-          }
-          EOF
-          javac IconGen.java && java -Djava.awt.headless=true IconGen
-          rm -f IconGen.java IconGen.class raw_logo.png
-
-          # 清理可能冲突的旧版 XML 默认图标，确保 100% 使用我们的 PNG 真金 Logo
-          rm -rf app/src/main/res/mipmap-anydpi-v26
+          banner = Image.new("RGBA", (320, 180), (18, 15, 12, 255))
+          bdr = ImageDraw.Draw(banner)
+          bdr.rectangle([2, 2, 317, 177], outline=(218, 186, 126, 255), width=3)
+          ic_b = logo.resize((110, 110), Image.LANCZOS)
+          banner.paste(ic_b, (105, 35), ic_b)
+          banner.save("app/src/main/res/drawable/tv_banner.png", "PNG")
+          '
 
       - name: Generate Formal Commercial Keystore
         run: |
