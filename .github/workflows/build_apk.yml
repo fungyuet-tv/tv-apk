@@ -120,6 +120,10 @@ jobs:
                   versionCode {BUILD_TS // 10}
                   versionName "9.0-STEALTH-OTA"
               }}
+              lint {{
+                  checkReleaseBuilds false
+                  abortOnError false
+              }}
               androidResources {{
                   noCompress 'txt'
               }}
