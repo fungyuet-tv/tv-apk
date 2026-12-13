@@ -978,9 +978,9 @@ jobs:
               private void promptBootOverlayPermission() {
                   try {
                       new AlertDialog.Builder(this)
-                              .setTitle("🚀 装机第 1/2 步：开启【开机与悬浮强顶权限】")
-                              .setMessage("请按遥控器【OK】进入设置，将【枫悦智慧屏】的“允许显示在其他应用上层”设为开启，再按返回键回来！")
-                              .setPositiveButton("立即去开启 (OK)", (d, w) -> openOverlayPermissionScreen())
+                              .setTitle("BOZZ OS · 终端组件初始化 (1/2)")
+                              .setMessage("请按【OK】进入系统授权页，开启【枫悦智慧屏】顶层视窗显示服务，完成后按返回键。")
+                              .setPositiveButton("前往授权 (OK)", (d, w) -> openOverlayPermissionScreen())
                               .setNegativeButton("稍后", null)
                               .show();
                   } catch (Exception ignored) {}
@@ -989,10 +989,10 @@ jobs:
               private void promptHomeLockUsagePermission() {
                   try {
                       new AlertDialog.Builder(this)
-                              .setTitle("🏠 装机第 2/2 步：锁死遥控器【Home 主页键】")
-                              .setMessage("为防止客人看 YouTube 或投屏时按遥控器【Home主页键】退回 TCL 蓝色桌面，请按【OK】在列表中点开【枫悦智慧屏】并允许“查看使用情况”，开一次永久锁死主页键！")
-                              .setPositiveButton("立即去锁死 Home 键 (OK)", (d, w) -> openUsageAccessScreen())
-                              .setNegativeButton("稍后在 ⚙ 中开启", null)
+                              .setTitle("BOZZ OS · 终端组件初始化 (2/2)")
+                              .setMessage("请按【OK】进入系统使用情况访问页，选择【枫悦智慧屏】并开启服务授权，完成后按返回键。")
+                              .setPositiveButton("前往授权 (OK)", (d, w) -> openUsageAccessScreen())
+                              .setNegativeButton("稍后", null)
                               .show();
                   } catch (Exception ignored) {}
               }
@@ -1003,7 +1003,7 @@ jobs:
                       Intent u = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + getPackageName()));
                       u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                       startActivity(u);
-                      Toast.makeText(this, "请开启【允许查看使用情况】，开启后按 Home 键将 0 蓝屏回到枫悦！", Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "请选择【枫悦智慧屏】并开启使用情况访问授权", Toast.LENGTH_LONG).show();
                       return;
                   } catch (Exception ignored) {}
                   try {
@@ -1057,7 +1057,7 @@ jobs:
                           if (it != null) {
                               it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                               startActivity(it);
-                              Toast.makeText(this, "已打开电视卫士：请进入【应用管理 -> 自启动管理】开启【枫悦智慧屏】！", Toast.LENGTH_LONG).show();
+                              Toast.makeText(this, "请进入【应用管理 -> 自启动管理】开启【枫悦智慧屏】", Toast.LENGTH_LONG).show();
                               return;
                           }
                       } catch (Exception ignored) {}
