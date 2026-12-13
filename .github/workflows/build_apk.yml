@@ -118,7 +118,7 @@ jobs:
                   minSdk 21
                   targetSdk 28
                   versionCode {BUILD_TS // 10}
-                  versionName "9.0-STEALTH-OTA"
+                  versionName "10.0-HOMELOCK-OTA"
               }}
               lint {{
                   checkReleaseBuilds false
@@ -167,15 +167,18 @@ jobs:
           #    依靠 BootReceiver (断电冷启动) + KeepAliveService (遥控器 STR 待机唤醒 SCREEN_ON) + 悬浮窗后台强启特权实现开机直达！
           w("app/src/main/AndroidManifest.xml", """
           <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:tools="http://schemas.android.com/tools">
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.REORDER_TASKS" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
               <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
 
@@ -279,15 +282,20 @@ jobs:
           }
           """)
 
-          # 5. KeepAliveService.java：常驻轻量前台守护 + 监听 TCL 遥控器待机秒开机 (ACTION_SCREEN_ON)！
-          #    一旦客人按遥控器电源键亮屏唤醒电视，0.1 秒瞬间拉起【枫悦智慧屏】！
+          # 5. KeepAliveService.java：常驻轻量前台守护 + 三重 Home 键瞬时反杀锁！
+          #    第1重：监听遥控器待机唤醒 (ACTION_SCREEN_ON) 0.1秒拉起枫悦；
+          #    第2重：监听系统 Home 键广播 (ACTION_CLOSE_SYSTEM_DIALOGS -> reason=homekey)，不管在看 YouTube 还是主屏，一按 Home 键瞬间拉回枫悦！
+          #    第3重：0.22秒顶层包名雷达 (UsageStatsManager)，哪怕客人从 YouTube 按返回键退到了 TCL 蓝色灵控桌面 (com.tcl.cyberui)，0.2秒内瞬间强拉回枫悦！
           w("app/src/main/java/com/fungyuet/smartscreen/KeepAliveService.java", r"""
           package com.fungyuet.smartscreen;
 
+          import android.app.AppOpsManager;
           import android.app.Notification;
           import android.app.NotificationChannel;
           import android.app.NotificationManager;
           import android.app.Service;
+          import android.app.usage.UsageEvents;
+          import android.app.usage.UsageStatsManager;
           import android.content.BroadcastReceiver;
           import android.content.Context;
           import android.content.Intent;
@@ -297,6 +305,7 @@ jobs:
           import android.os.Handler;
           import android.os.IBinder;
           import android.os.Looper;
+          import android.os.Process;
           import android.provider.Settings;
           import android.view.Gravity;
           import android.view.View;
@@ -305,9 +314,32 @@ jobs:
           public class KeepAliveService extends Service {
 
               private static final String CH_ID = "fy_smart_guard";
-              private BroadcastReceiver screenWakeReceiver;
+
+              // 工程人员点右上角 ⚙ 进入系统设置/权限页时的临时放行时间戳
+              public static volatile long allowSystemUntilMs = 0;
+              // 客人通过底部菜单主动打开第三方娱乐 App (YouTube / Netflix / 爱壹帆 / 直播 / 投屏) 的标记
+              public static volatile boolean guestInAllowedExternalApp = false;
+              public static volatile long lastPullMs = 0;
+
+              private BroadcastReceiver systemEventReceiver;
               private View microOverlayView;
               private final Handler handler = new Handler(Looper.getMainLooper());
+              private boolean radarRunning = false;
+              private String lastKnownTopPkg = "";
+
+              // 原厂桌面黑名单：只要检测到这些原厂桌面露头，0.1秒立即拉回【枫悦智慧屏】！
+              private static final String[] VENDOR_HOME_PKGS = {
+                  "com.tcl.cyberui",
+                  "com.tcl.launcher",
+                  "com.tcl.tv.launcher",
+                  "com.tcl.home",
+                  "com.ffalcon.launcher",
+                  "com.google.android.tvlauncher",
+                  "com.google.android.leanbacklauncher",
+                  "com.android.tv.launcher",
+                  "com.android.launcher",
+                  "com.android.launcher3"
+              };
 
               public static void startGuard(Context ctx) {
                   try {
@@ -320,22 +352,51 @@ jobs:
                   } catch (Exception ignored) {}
               }
 
+              public static boolean hasUsageStatsPermission(Context ctx) {
+                  try {
+                      AppOpsManager appOps = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
+                      if (appOps == null) return false;
+                      int mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.getPackageName());
+                      return mode == AppOpsManager.MODE_ALLOWED;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              public static void snapBackToFungYuet(Context ctx, Handler h) {
+                  if (System.currentTimeMillis() < allowSystemUntilMs) return;
+                  guestInAllowedExternalApp = false;
+                  BootReceiver.pullToFront(ctx);
+                  if (h != null) {
+                      h.postDelayed(() -> {
+                          if (System.currentTimeMillis() >= allowSystemUntilMs) BootReceiver.pullToFront(ctx);
+                      }, 130);
+                      h.postDelayed(() -> {
+                          if (System.currentTimeMillis() >= allowSystemUntilMs) BootReceiver.pullToFront(ctx);
+                      }, 360);
+                      h.postDelayed(() -> {
+                          if (System.currentTimeMillis() >= allowSystemUntilMs) BootReceiver.pullToFront(ctx);
+                      }, 700);
+                  }
+              }
+
               @Override
               public void onCreate() {
                   super.onCreate();
                   promoteForeground();
                   attachMicroOverlayIfPermitted();
-                  registerWakeReceiver();
+                  registerSystemReceivers();
+                  startTopLauncherRadar();
               }
 
               private void promoteForeground() {
                   try {
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                          NotificationChannel ch = new NotificationChannel(CH_ID, "FungYuet Boot Guard", NotificationManager.IMPORTANCE_LOW);
+                          NotificationChannel ch = new NotificationChannel(CH_ID, "FungYuet Boot & Home Guard", NotificationManager.IMPORTANCE_LOW);
                           NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                           if (nm != null) nm.createNotificationChannel(ch);
                           Notification n = new Notification.Builder(this, CH_ID)
-                                  .setContentTitle("枫悦智慧屏守护运行中")
+                                  .setContentTitle("枫悦智慧屏主页守护运行中")
                                   .setSmallIcon(android.R.drawable.ic_media_play)
                                   .build();
                           startForeground(101, n);
@@ -343,7 +404,7 @@ jobs:
                   } catch (Exception ignored) {}
               }
 
-              // 挂载 1x1 全透明像素悬浮锚点：在 Android 10/11/12/13 上拥有可见悬浮窗的进程享有 100% 后台强拉 Activity 最高豁免权！
+              // 1x1 透明像素悬浮锚点：赋予后台服务在 Android 10~14 上随时强拉 MainActivity 的最高系统豁免权！
               public void attachMicroOverlayIfPermitted() {
                   if (microOverlayView != null) return;
                   try {
@@ -366,35 +427,126 @@ jobs:
                   } catch (Exception ignored) {}
               }
 
-              private void registerWakeReceiver() {
-                  if (screenWakeReceiver != null) return;
-                  screenWakeReceiver = new BroadcastReceiver() {
+              private void registerSystemReceivers() {
+                  if (systemEventReceiver != null) return;
+                  systemEventReceiver = new BroadcastReceiver() {
                       @Override
                       public void onReceive(Context context, Intent intent) {
                           if (intent == null || intent.getAction() == null) return;
                           String act = intent.getAction();
+
+                          // 1) 遥控器待机亮屏唤醒 -> 瞬间拉起枫悦
                           if (Intent.ACTION_SCREEN_ON.equals(act) || Intent.ACTION_USER_PRESENT.equals(act)) {
                               attachMicroOverlayIfPermitted();
-                              BootReceiver.pullToFront(context);
-                              handler.postDelayed(() -> BootReceiver.pullToFront(context), 1200);
+                              allowSystemUntilMs = 0;
+                              snapBackToFungYuet(context, handler);
+                              return;
+                          }
+
+                          // 2) 遥控器按下 🏠 Home 键系统级广播 -> 瞬间截胡拉回枫悦智慧屏！
+                          if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(act)) {
+                              String reason = intent.getStringExtra("reason");
+                              if (reason != null && (reason.equalsIgnoreCase("homekey")
+                                      || reason.equalsIgnoreCase("fs_gesture")
+                                      || reason.equalsIgnoreCase("recentapps"))) {
+                                  if (System.currentTimeMillis() >= allowSystemUntilMs) {
+                                      attachMicroOverlayIfPermitted();
+                                      snapBackToFungYuet(context, handler);
+                                  }
+                              }
                           }
                       }
                   };
                   IntentFilter f = new IntentFilter();
                   f.addAction(Intent.ACTION_SCREEN_ON);
                   f.addAction(Intent.ACTION_USER_PRESENT);
-                  registerReceiver(screenWakeReceiver, f);
+                  f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      registerReceiver(systemEventReceiver, f, Context.RECEIVER_EXPORTED);
+                  } else {
+                      registerReceiver(systemEventReceiver, f);
+                  }
+              }
+
+              // 3) 0.22秒高速顶层窗口雷达：只要 TCL 灵控桌面敢露头（无论是按了 Home 键还是从 YouTube 按返回退回桌面），当场秒抓回枫悦！
+              private void startTopLauncherRadar() {
+                  if (radarRunning) return;
+                  radarRunning = true;
+                  handler.post(radarTick);
+              }
+
+              private final Runnable radarTick = new Runnable() {
+                  @Override
+                  public void run() {
+                      try {
+                          attachMicroOverlayIfPermitted();
+                          if (System.currentTimeMillis() >= allowSystemUntilMs && hasUsageStatsPermission(KeepAliveService.this)) {
+                              String top = queryTopPackage();
+                              if (top != null && !top.isEmpty()) {
+                                  lastKnownTopPkg = top;
+                              }
+                              if (isVendorLauncher(lastKnownTopPkg)) {
+                                  long now = System.currentTimeMillis();
+                                  if (now - lastPullMs > 350) {
+                                      lastPullMs = now;
+                                      guestInAllowedExternalApp = false;
+                                      BootReceiver.pullToFront(KeepAliveService.this);
+                                  }
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      if (radarRunning) {
+                          handler.postDelayed(this, 220);
+                      }
+                  }
+              };
+
+              private boolean isVendorLauncher(String pkg) {
+                  if (pkg == null || pkg.isEmpty()) return false;
+                  String p = pkg.toLowerCase();
+                  if (p.equals(getPackageName().toLowerCase()) || p.startsWith("com.fungyuet.")) return false;
+                  for (String v : VENDOR_HOME_PKGS) {
+                      if (p.equals(v) || p.startsWith(v + ".")) return true;
+                  }
+                  return p.contains("cyberui") || p.endsWith(".launcher") || p.contains(".tvlauncher");
+              }
+
+              private String queryTopPackage() {
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) return "";
+                  UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+                  if (usm == null) return "";
+                  long end = System.currentTimeMillis();
+                  long begin = end - 4000;
+                  UsageEvents events = usm.queryEvents(begin, end);
+                  if (events == null) return "";
+                  UsageEvents.Event ev = new UsageEvents.Event();
+                  String latestPkg = "";
+                  long latestTs = 0;
+                  while (events.hasNextEvent()) {
+                      events.getNextEvent(ev);
+                      int t = ev.getEventType();
+                      if (t == UsageEvents.Event.MOVE_TO_FOREGROUND || t == 1) {
+                          if (ev.getTimeStamp() >= latestTs && ev.getPackageName() != null) {
+                              latestTs = ev.getTimeStamp();
+                              latestPkg = ev.getPackageName();
+                          }
+                      }
+                  }
+                  return latestPkg;
               }
 
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
                   attachMicroOverlayIfPermitted();
+                  if (!radarRunning) startTopLauncherRadar();
                   return START_STICKY;
               }
 
               @Override
               public void onDestroy() {
-                  try { if (screenWakeReceiver != null) unregisterReceiver(screenWakeReceiver); } catch (Exception ignored) {}
+                  radarRunning = false;
+                  handler.removeCallbacks(radarTick);
+                  try { if (systemEventReceiver != null) unregisterReceiver(systemEventReceiver); } catch (Exception ignored) {}
                   try {
                       if (microOverlayView != null) {
                           WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -410,7 +562,7 @@ jobs:
           }
           """)
 
-          # 6. MainActivity.java：首次安装自动弹窗一键引导开启【悬浮窗开机直达特权】 + 云端 OTA + 完美遥控器与输入框软键盘支持
+          # 6. MainActivity.java：增加 onUserLeaveHint 主屏按 Home 键零延迟回弹 + 首次装机两步向导 (悬浮窗 + 使用情况访问) + 云端 OTA
           w("app/src/main/java/com/fungyuet/smartscreen/MainActivity.java", r"""
           package com.fungyuet.smartscreen;
 
@@ -466,6 +618,7 @@ jobs:
               private File pendingOtaApk = null;
               private boolean otaCheckedThisSession = false;
               private boolean overlayPromptShownThisRun = false;
+              private boolean usagePromptShownThisRun = false;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -511,9 +664,34 @@ jobs:
               }
 
               @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  KeepAliveService.guestInAllowedExternalApp = false;
+                  if (mainWebView != null) {
+                      String cur = mainWebView.getUrl();
+                      if (cur == null || !cur.contains("fy9999.top")) {
+                          loadPortalUrl();
+                      }
+                      mainWebView.requestFocus();
+                  }
+              }
+
+              // 核心近身锁：当客人正停留在【枫悦智慧屏】主界面时按下遥控器 🏠 Home 键，系统触发 onUserLeaveHint！
+              // 只要不是点底部菜单去打开 YouTube/投屏，也不是工程人员进了 ⚙ 设置，0.08秒直接原地抓回枫悦主屏！
+              @Override
+              protected void onUserLeaveHint() {
+                  super.onUserLeaveHint();
+                  if (!KeepAliveService.guestInAllowedExternalApp
+                          && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
+                      KeepAliveService.snapBackToFungYuet(getApplicationContext(), handler);
+                  }
+              }
+
+              @Override
               protected void onResume() {
                   super.onResume();
                   hideSystemUI();
+                  KeepAliveService.guestInAllowedExternalApp = false;
                   KeepAliveService.startGuard(this);
 
                   if (pendingOtaApk != null && pendingOtaApk.exists()) {
@@ -525,10 +703,18 @@ jobs:
                       }
                   }
 
-                  // 首次装机智能检测：如果还没开【显示在其他应用上层】，主动弹窗一键带工程人员去开启，开一次终身开机直达！
-                  if (!overlayPromptShownThisRun && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-                      overlayPromptShownThisRun = true;
-                      handler.postDelayed(this::promptBootOverlayPermission, 2200);
+                  // 第一步检测：若未开启【显示在其他应用上层】，弹窗引导开启
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+                      if (!overlayPromptShownThisRun) {
+                          overlayPromptShownThisRun = true;
+                          handler.postDelayed(this::promptBootOverlayPermission, 1800);
+                      }
+                  } else if (!KeepAliveService.hasUsageStatsPermission(this)) {
+                      // 第二步检测：悬浮窗已开，若未开启【使用情况访问权限（用于从 YouTube 按 Home 键 0.2秒抓回枫悦）】，自动弹窗引导开启！
+                      if (!usagePromptShownThisRun) {
+                          usagePromptShownThisRun = true;
+                          handler.postDelayed(this::promptHomeLockUsagePermission, 1500);
+                      }
                   }
 
                   if (!otaCheckedThisSession) {
@@ -540,15 +726,46 @@ jobs:
               private void promptBootOverlayPermission() {
                   try {
                       new AlertDialog.Builder(this)
-                              .setTitle("🚀 首次装机：一键激活【开机直达枫悦系统】")
-                              .setMessage("为绕过 TCL 原厂蓝色桌面实现断电/待机开机直接进入【枫悦智慧屏】，请按遥控器【OK】进入设置，将【枫悦智慧屏】的开关设为开启，随后按返回键即可永久生效！")
+                              .setTitle("🚀 装机第 1/2 步：开启【开机与悬浮强顶权限】")
+                              .setMessage("请按遥控器【OK】进入设置，将【枫悦智慧屏】的“允许显示在其他应用上层”设为开启，再按返回键回来！")
                               .setPositiveButton("立即去开启 (OK)", (d, w) -> openOverlayPermissionScreen())
-                              .setNegativeButton("稍后在 ⚙ 中设置", null)
+                              .setNegativeButton("稍后", null)
                               .show();
                   } catch (Exception ignored) {}
               }
 
+              private void promptHomeLockUsagePermission() {
+                  try {
+                      new AlertDialog.Builder(this)
+                              .setTitle("🏠 装机第 2/2 步：锁死遥控器【Home 主页键】")
+                              .setMessage("为防止客人看 YouTube 或投屏时按遥控器【Home主页键】退回 TCL 蓝色桌面，请按【OK】在列表中点开【枫悦智慧屏】并允许“查看使用情况”，开一次永久锁死主页键！")
+                              .setPositiveButton("立即去锁死 Home 键 (OK)", (d, w) -> openUsageAccessScreen())
+                              .setNegativeButton("稍后在 ⚙ 中开启", null)
+                              .show();
+                  } catch (Exception ignored) {}
+              }
+
+              private void openUsageAccessScreen() {
+                  KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 120000;
+                  try {
+                      Intent u = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                      u.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(u);
+                      Toast.makeText(this, "请开启【允许查看使用情况】，开启后按 Home 键将 100% 回到枫悦！", Toast.LENGTH_LONG).show();
+                      return;
+                  } catch (Exception ignored) {}
+                  try {
+                      Intent uAll = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                      uAll.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(uAll);
+                      Toast.makeText(this, "请在列表中选择【枫悦智慧屏】并设为允许/开启！", Toast.LENGTH_LONG).show();
+                      return;
+                  } catch (Exception ignored) {}
+                  openTclAutoStartManager();
+              }
+
               private void openOverlayPermissionScreen() {
+                  KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 120000;
                   try {
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                           Intent ov = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
@@ -568,16 +785,17 @@ jobs:
               }
 
               private void openAppSelfDetail() {
+                  KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 120000;
                   try {
                       Intent detail = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
                       detail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                       startActivity(detail);
-                      Toast.makeText(this, "请在【权限】中开启悬浮窗/自启动权限", Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "请在【权限】中确认悬浮窗与自启动已开启", Toast.LENGTH_LONG).show();
                   } catch (Exception ignored) {}
               }
 
               private void openTclAutoStartManager() {
-                  // 尝试直接调起 TCL 电视卫士内置的【自启动管理】页面
+                  KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 120000;
                   String[] tclPkgs = {"com.tcl.tvmanager", "com.tcl.guard", "com.tcl.security"};
                   PackageManager pm = getPackageManager();
                   for (String p : tclPkgs) {
@@ -592,7 +810,7 @@ jobs:
                           }
                       } catch (Exception ignored) {}
                   }
-                  openOverlayPermissionScreen();
+                  openUsageAccessScreen();
               }
 
               private void loadPortalUrl() {
@@ -734,6 +952,7 @@ jobs:
 
               private void installDownloadedApk(File apkFile) {
                   try {
+                      KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 90000;
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
                           pendingOtaApk = apkFile;
                           Toast.makeText(this, "首次升级请按 OK 开启【允许安装此来源应用】，返回即自动完成升级", Toast.LENGTH_LONG).show();
@@ -781,7 +1000,6 @@ jobs:
 
               @Override
               public void onBackPressed() {
-                  // 在主界面按返回键绝不退回 TCL 蓝色桌面！
                   if (mainWebView != null) {
                       mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('BACK');}", null);
                   }
@@ -865,6 +1083,8 @@ jobs:
                               Intent intent = pm.getLeanbackLaunchIntentForPackage(pkg);
                               if (intent == null) intent = pm.getLaunchIntentForPackage(pkg);
                               if (intent != null) {
+                                  // 标记客人正在正常打开第三方影视/投屏 App，放行跳转；等客人按 Home 键或退回桌面时雷达再瞬间抓回枫悦！
+                                  KeepAliveService.guestInAllowedExternalApp = true;
                                   intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                                   ctx.startActivity(intent);
                                   return true;
@@ -873,6 +1093,7 @@ jobs:
                       }
                       if (csvPackages.contains("youtube")) {
                           try {
+                              KeepAliveService.guestInAllowedExternalApp = true;
                               Intent yt = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/tv"));
                               yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                               ctx.startActivity(yt);
@@ -885,6 +1106,7 @@ jobs:
                   @JavascriptInterface
                   public void openSettings() {
                       try {
+                          KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 120000;
                           Intent intent = new Intent(Settings.ACTION_SETTINGS);
                           intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                           ctx.startActivity(intent);
@@ -893,7 +1115,7 @@ jobs:
 
                   @JavascriptInterface
                   public void openHomeChooser() {
-                      handler.post(() -> openTclAutoStartManager());
+                      handler.post(() -> openUsageAccessScreen());
                   }
 
                   @JavascriptInterface
@@ -903,7 +1125,7 @@ jobs:
 
                   @JavascriptInterface
                   public void openAccessibilitySetup() {
-                      handler.post(() -> openAppSelfDetail());
+                      handler.post(() -> openTclAutoStartManager());
                   }
 
                   @JavascriptInterface
