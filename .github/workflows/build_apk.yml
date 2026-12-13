@@ -118,7 +118,7 @@ jobs:
                   minSdk 21
                   targetSdk 28
                   versionCode {BUILD_TS // 10}
-                  versionName "11.0-INSTANT-SHIELD"
+                  versionName "11.2-GUEST-PURE"
               }}
               lint {{
                   checkReleaseBuilds false
@@ -430,9 +430,10 @@ jobs:
                           title.setGravity(Gravity.CENTER);
 
                           TextView sub = new TextView(this);
-                          sub.setText("枫悦智慧屏 · 正在返回主屏");
+                          sub.setText("SIHANOUKVILLE · LUXURY RESORT");
                           sub.setTextColor(Color.parseColor("#B8A27A"));
-                          sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                          sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+                          sub.setLetterSpacing(0.35f);
                           sub.setPadding(0, 18, 0, 0);
                           sub.setGravity(Gravity.CENTER);
 
@@ -860,6 +861,9 @@ jobs:
                   isForeground = true;
                   hideSystemUI();
                   KeepAliveService.guestInAllowedExternalApp = false;
+                  if (mainWebView != null) {
+                      try { mainWebView.evaluateJavascript("if(window.closeAdminOnReturn){window.closeAdminOnReturn();}", null); } catch (Exception ignored) {}
+                  }
                   // 枫悦智慧屏已稳稳回到最顶层，立即撤下黑金过渡护盾！
                   KeepAliveService.dismissShieldNow();
                   KeepAliveService.startGuard(this);
