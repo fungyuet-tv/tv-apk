@@ -18,36 +18,90 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Fetch Official Hotel Logo & Generate TV Icons
+      - name: Generate Official Hotel Logo & TV Banner (Zero-Dependency Java)
         run: |
-          sudo apt-get update && sudo apt-get install -y imagemagick curl
           mkdir -p app/src/main/res/drawable
           mkdir -p app/src/main/res/mipmap-hdpi
           mkdir -p app/src/main/res/mipmap-xhdpi
           mkdir -p app/src/main/res/mipmap-xxhdpi
           mkdir -p app/src/main/res/mipmap-xxxhdpi
 
-          # 自动从你的服务器拉取金底 FY 官方 Logo (若超时则自动绘制黑金高定 FY 徽章兜底)
-          curl -f -s -L "http://fy9999.top/logo1.png" -o raw_logo.png || curl -f -s -L "https://fungyuet.com/logo1.png" -o raw_logo.png || true
-          if [ ! -s raw_logo.png ]; then
-            convert -size 512x512 xc:"#14110E" -fill "#DABA7E" -draw "roundrectangle 24,24 488,488 96,96" \
-              -fill "#14110E" -draw "roundrectangle 38,38 474,474 84,84" \
-              -fill "#F2DAB0" -gravity center -pointsize 210 -font DejaVu-Serif-Bold -annotate +0+0 "FY" raw_logo.png
-          fi
+          curl -f -s -L --max-time 10 "http://fy9999.top/logo1.png" -o raw_logo.png || curl -f -s -L --max-time 10 "https://fungyuet.com/logo1.png" -o raw_logo.png || true
 
-          # 生成各分辨率高清桌面与安装器 Logo 图标
-          convert raw_logo.png -resize 72x72!   app/src/main/res/mipmap-hdpi/ic_launcher.png
-          convert raw_logo.png -resize 96x96!   app/src/main/res/mipmap-xhdpi/ic_launcher.png
-          convert raw_logo.png -resize 144x144! app/src/main/res/mipmap-xxhdpi/ic_launcher.png
-          convert raw_logo.png -resize 192x192! app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-          cp app/src/main/res/mipmap-xxxhdpi/ic_launcher.png app/src/main/res/drawable/ic_launcher.png
+          cat << 'EOF' > IconGen.java
+          import java.awt.*;
+          import java.awt.geom.*;
+          import java.awt.image.BufferedImage;
+          import java.io.File;
+          import javax.imageio.ImageIO;
 
-          # 生成 Android TV 专属 320x180 桌面宽幅金边 Banner
-          convert -size 320x180 xc:"#120F0C" \
-            \( raw_logo.png -resize 110x110 \) -gravity west -geometry +28+0 -composite \
-            -fill "#F2DAB0" -gravity west -pointsize 22 -font DejaVu-Sans-Bold -annotate +156-12 "FUNG YUET" \
-            -fill "#DABA7E" -gravity west -pointsize 13 -font DejaVu-Sans -annotate +156+16 "SMART TV OS" \
-            app/src/main/res/drawable/tv_banner.png
+          public class IconGen {
+              public static void main(String[] args) throws Exception {
+                  BufferedImage src = null;
+                  File f = new File("raw_logo.png");
+                  if (f.exists() && f.length() > 100) {
+                      try { src = ImageIO.read(f); } catch (Exception ignored) {}
+                  }
+                  if (src == null) {
+                      src = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
+                      Graphics2D g = src.createGraphics();
+                      g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                      g.setColor(new Color(0x14, 0x11, 0x0E));
+                      g.fill(new RoundRectangle2D.Float(0, 0, 512, 512, 110, 110));
+                      g.setColor(new Color(0xDA, 0xBA, 0x7E));
+                      g.setStroke(new BasicStroke(16f));
+                      g.draw(new RoundRectangle2D.Float(20, 20, 472, 472, 96, 96));
+                      g.setColor(new Color(0xF2, 0xDA, 0xB0));
+                      g.setFont(new Font(Font.SERIF, Font.BOLD, 210));
+                      FontMetrics fm = g.getFontMetrics();
+                      int x = (512 - fm.stringWidth("FY")) / 2;
+                      int y = ((512 - fm.getHeight()) / 2) + fm.getAscent();
+                      g.drawString("FY", x, y);
+                      g.dispose();
+                  }
+
+                  saveScaled(src, 72, 72, "app/src/main/res/mipmap-hdpi/ic_launcher.png");
+                  saveScaled(src, 96, 96, "app/src/main/res/mipmap-xhdpi/ic_launcher.png");
+                  saveScaled(src, 144, 144, "app/src/main/res/mipmap-xxhdpi/ic_launcher.png");
+                  saveScaled(src, 192, 192, "app/src/main/res/mipmap-xxxhdpi/ic_launcher.png");
+                  saveScaled(src, 192, 192, "app/src/main/res/drawable/ic_launcher.png");
+
+                  // 生成 320x180 Android TV 桌面金边横幅 Banner
+                  BufferedImage banner = new BufferedImage(320, 180, BufferedImage.TYPE_INT_ARGB);
+                  Graphics2D gb = banner.createGraphics();
+                  gb.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                  gb.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                  gb.setColor(new Color(0x12, 0x0F, 0x0C));
+                  gb.fillRect(0, 0, 320, 180);
+                  gb.setColor(new Color(0xDA, 0xBA, 0x7E));
+                  gb.setStroke(new BasicStroke(3f));
+                  gb.drawRect(2, 2, 316, 176);
+                  gb.drawImage(src, 26, 35, 110, 110, null);
+                  gb.setColor(new Color(0xF2, 0xDA, 0xB0));
+                  gb.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 22));
+                  gb.drawString("FUNG YUET", 152, 84);
+                  gb.setColor(new Color(0xDA, 0xBA, 0x7E));
+                  gb.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+                  gb.drawString("SMART TV OS", 152, 108);
+                  gb.dispose();
+                  ImageIO.write(banner, "PNG", new File("app/src/main/res/drawable/tv_banner.png"));
+              }
+
+              static void saveScaled(BufferedImage src, int w, int h, String path) throws Exception {
+                  BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+                  Graphics2D g = out.createGraphics();
+                  g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                  g.drawImage(src, 0, 0, w, h, null);
+                  g.dispose();
+                  ImageIO.write(out, "PNG", new File(path));
+              }
+          }
+          EOF
+          javac IconGen.java && java -Djava.awt.headless=true IconGen
+          rm -f IconGen.java IconGen.class raw_logo.png
+
+          # 清理可能冲突的旧版 XML 默认图标，确保 100% 使用我们的 PNG 真金 Logo
+          rm -rf app/src/main/res/mipmap-anydpi-v26
 
       - name: Generate Formal Commercial Keystore
         run: |
