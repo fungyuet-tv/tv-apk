@@ -1,8 +1,8 @@
-name: Build FungYuet TV APK
+name: Build FungYuet Master Launcher OTA APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "master" ]
   workflow_dispatch:
 
 jobs:
@@ -18,20 +18,28 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Fetch Official Logo & Build TV Icons
+      - name: Fetch Official Logo & Generate Master Launcher Source
         run: |
+          set -e
           python3 -m pip install --quiet Pillow
-          python3 -c '
-          import os, urllib.request
+          python3 - << 'PYEOF'
+          import os, time, pathlib, urllib.request
           from PIL import Image, ImageDraw
 
-          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
-              os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
+          BUILD_TS = int(time.time())
 
+          def w(path, text):
+              p = pathlib.Path(path)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(text.lstrip('\n'), encoding='utf-8')
+
+          # 1. 拉取枫悦酒店官方高清 Logo 生成桌面图标与 TV 横幅
+          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi", "xml"]:
+              os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
           os.system("rm -rf app/src/main/res/mipmap-anydpi* app/src/main/res/drawable/ic_launcher*")
 
           logo = None
-          for url in ["http://fy9999.top/logo1.png", "https://fungyuet.com/logo1.png"]:
+          for url in ["https://fy9999.top/logo1.png", "http://fy9999.top/logo1.png", "https://fungyuet.com/logo1.png"]:
               try:
                   req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
                   with urllib.request.urlopen(req, timeout=8) as r:
@@ -57,7 +65,759 @@ jobs:
           ic_b = logo.resize((110, 110), Image.LANCZOS)
           banner.paste(ic_b, (105, 35), ic_b)
           banner.save("app/src/main/res/drawable/tv_banner.png", "PNG")
-          '
+
+          # 2. 写入 Gradle 构建配置 (保持原包名 com.fungyuet.tvlauncher 与原商业签名 fungyuet888 无缝覆盖升级！)
+          w("settings.gradle", """
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "FungYuetTVLauncher"
+          include ':app'
+          """)
+
+          w("build.gradle", """
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          """)
+
+          w("gradle.properties", """
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          """)
+
+          w("app/build.gradle", f"""
+          plugins {{
+              id 'com.android.application'
+          }}
+          android {{
+              namespace 'com.fungyuet.tvlauncher'
+              compileSdk 34
+              defaultConfig {{
+                  applicationId "com.fungyuet.tvlauncher"
+                  minSdk 21
+                  targetSdk 33
+                  versionCode {BUILD_TS // 10}
+                  versionName "8.0-KING-OTA"
+              }}
+              androidResources {{
+                  noCompress 'txt'
+              }}
+              signingConfigs {{
+                  release {{
+                      storeFile file("release.keystore")
+                      storePassword "fungyuet888"
+                      keyAlias "fungyuet"
+                      keyPassword "fungyuet888"
+                  }}
+              }}
+              buildTypes {{
+                  release {{
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }}
+              }}
+              compileOptions {{
+                  sourceCompatibility JavaVersion.VERSION_1_8
+                  targetCompatibility JavaVersion.VERSION_1_8
+              }}
+          }}
+          dependencies {{
+              implementation 'androidx.core:core:1.9.0'
+          }}
+          """)
+
+          # 3. 写入唯一 OTA 编译时间戳指纹
+          w("app/src/main/assets/fy_launcher_build.txt", f"FY_LAUNCHER_TS={BUILD_TS}\n")
+
+          w("app/src/main/res/xml/file_paths.xml", """
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <files-path name="ota_files" path="ota/" />
+              <cache-path name="ota_cache" path="." />
+          </paths>
+          """)
+
+          # 无障碍守护配置：一旦检测到系统跳回 TCL 灵控桌面 (com.tcl.cyberui 等)，0.08秒瞬间拉回枫悦智慧屏！
+          w("app/src/main/res/xml/accessibility_cfg.xml", """
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagRequestFilterKeyEvents"
+              android:canRequestFilterKeyEvents="true"
+              android:notificationTimeout="50" />
+          """)
+
+          # 4. AndroidManifest.xml：注入 HOME + DEFAULT 系统默认桌面皇位 + 开机自启广播 + 无障碍主页守护 + OTA 自升级权限
+          w("app/src/main/AndroidManifest.xml", """
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+              <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+              <uses-feature android:name="android.software.leanback" android:required="false" />
+              <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.intent.action.LEANBACK_LAUNCHER" />
+                  </intent>
+              </queries>
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:banner="@drawable/tv_banner"
+                  android:label="枫悦智慧屏"
+                  android:usesCleartextTraffic="true"
+                  android:hardwareAccelerated="true"
+                  android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:clearTaskOnLaunch="true"
+                      android:stateNotNeeded="true"
+                      android:excludeFromRecents="false"
+                      android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation"
+                      android:launchMode="singleTask"
+                      android:screenOrientation="landscape">
+                      <!-- 桌面皇位继承权：作为系统默认 HOME Launcher 替代 TCL 灵控桌面 -->
+                      <intent-filter android:priority="999">
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.HOME" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.MONKEY" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                          <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <!-- 通电开机 / 重启自启接收器 -->
+                  <receiver
+                      android:name=".BootReceiver"
+                      android:enabled="true"
+                      android:exported="true"
+                      android:directBootAware="true">
+                      <intent-filter android:priority="999">
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                      </intent-filter>
+                  </receiver>
+
+                  <!-- 免 Root / 免禁用兜底：无障碍主页键与灵控桌面瞬时拦截服务 -->
+                  <service
+                      android:name=".HomeGuardService"
+                      android:exported="true"
+                      android:label="枫悦智慧屏·开机与主页霸屏守护"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/accessibility_cfg" />
+                  </service>
+
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="com.fungyuet.tvlauncher.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
+
+              </application>
+          </manifest>
+          """)
+
+          # 5. BootReceiver.java：电视通电启动瞬间强行唤醒枫悦智慧屏
+          w("app/src/main/java/com/fungyuet/tvlauncher/BootReceiver.java", r"""
+          package com.fungyuet.tvlauncher;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Handler;
+          import android.os.Looper;
+
+          public class BootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null) return;
+                  launchHome(context);
+                  // 延迟 1.8 秒与 4.5 秒二次补刀，彻底压制 TCL 灵控桌面开机延迟抢屏
+                  Handler h = new Handler(Looper.getMainLooper());
+                  h.postDelayed(() -> launchHome(context), 1800);
+                  h.postDelayed(() -> launchHome(context), 4500);
+              }
+
+              private void launchHome(Context ctx) {
+                  try {
+                      Intent i = new Intent(ctx, MainActivity.class);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                      ctx.startActivity(i);
+                  } catch (Exception ignored) {}
+              }
+          }
+          """)
+
+          # 6. HomeGuardService.java：哪怕遇到锁死不让禁用原厂桌面的新款电视，只要开此无障碍，一进灵控桌面 0.08秒拉回枫悦！
+          w("app/src/main/java/com/fungyuet/tvlauncher/HomeGuardService.java", r"""
+          package com.fungyuet.tvlauncher;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.Intent;
+          import android.view.KeyEvent;
+          import android.view.accessibility.AccessibilityEvent;
+
+          public class HomeGuardService extends AccessibilityService {
+
+              // 允许客人或工程人员正常打开的白名单临时窗口（系统设置、投屏、YouTube、Netflix、影视等不拦截；唯独死锁原厂灵控桌面！）
+              private static final String[] VENDOR_LAUNCHERS = {
+                  "com.tcl.cyberui",
+                  "com.tcl.launcher",
+                  "com.tcl.tv.launcher",
+                  "com.ffalcon.launcher",
+                  "com.google.android.tvlauncher",
+                  "com.android.tv.launcher"
+              };
+
+              public static volatile long allowSettingsUntilMs = 0;
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {
+                  if (event == null || event.getPackageName() == null) return;
+                  if (System.currentTimeMillis() < allowSettingsUntilMs) return;
+
+                  String pkg = event.getPackageName().toString().toLowerCase();
+                  for (String vendor : VENDOR_LAUNCHERS) {
+                      if (pkg.equals(vendor) || pkg.startsWith("com.tcl.cyberui")) {
+                          bringFungYuetToFront();
+                          return;
+                      }
+                  }
+              }
+
+              @Override
+              protected boolean onKeyEvent(KeyEvent event) {
+                  if (event != null && event.getKeyCode() == KeyEvent.KEYCODE_HOME) {
+                      if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                          bringFungYuetToFront();
+                      }
+                      return true;
+                  }
+                  return super.onKeyEvent(event);
+              }
+
+              private void bringFungYuetToFront() {
+                  try {
+                      Intent i = new Intent(this, MainActivity.class);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      startActivity(i);
+                  } catch (Exception ignored) {}
+              }
+
+              @Override
+              public void onInterrupt() {}
+          }
+          """)
+
+          # 7. MainActivity.java：HTTPS 主入口 + 本机真实内网 IP 注入 + 输入框智能放行软键盘 + 云端免U盘 OTA 自升级
+          w("app/src/main/java/com/fungyuet/tvlauncher/MainActivity.java", r"""
+          package com.fungyuet.tvlauncher;
+
+          import android.app.Activity;
+          import android.app.AlertDialog;
+          import android.app.ProgressDialog;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.view.KeyEvent;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.CookieManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
+          import android.widget.Toast;
+
+          import androidx.core.content.FileProvider;
+
+          import java.io.BufferedReader;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.Inet4Address;
+          import java.net.InetAddress;
+          import java.net.NetworkInterface;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.util.Enumeration;
+
+          public class MainActivity extends Activity {
+
+              private static final String PORTAL_URL = "https://fy9999.top/tv_index.php";
+              private static final String OTA_API    = "https://fy9999.top/tv_cast_api.php?action=check_launcher_ota";
+
+              private WebView mainWebView;
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private long localBuildTs = 0;
+              private File pendingOtaApk = null;
+              private boolean otaCheckedThisSession = false;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  hideSystemUI();
+                  localBuildTs = readLocalBuildTs();
+
+                  FrameLayout root = new FrameLayout(this);
+                  root.setBackgroundColor(Color.parseColor("#0B0907"));
+
+                  mainWebView = new WebView(this);
+                  mainWebView.setBackgroundColor(Color.parseColor("#0B0907"));
+                  mainWebView.setFocusable(true);
+                  mainWebView.setFocusableInTouchMode(true);
+                  setupWebSettings(mainWebView);
+                  mainWebView.addJavascriptInterface(new HotelBridge(this), "HotelTV");
+
+                  CookieManager cm = CookieManager.getInstance();
+                  cm.setAcceptCookie(true);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                      cm.setAcceptThirdPartyCookies(mainWebView, true);
+                  }
+
+                  mainWebView.setWebChromeClient(new WebChromeClient());
+                  mainWebView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                          // 若开机瞬间 Wi-Fi 尚未拿到 IP 断网，2.5秒后自动重连主屏，绝不黑屏报错！
+                          if (failingUrl != null && failingUrl.contains("fy9999.top")) {
+                              handler.postDelayed(() -> loadPortalUrl(), 2500);
+                          }
+                      }
+                  });
+
+                  root.addView(mainWebView, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  setContentView(root);
+
+                  loadPortalUrl();
+                  mainWebView.requestFocus();
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  // 当客人从 YouTube/Netflix 按主页键返回时，若当前不在我们域名下则回到首页
+                  if (mainWebView != null) {
+                      String cur = mainWebView.getUrl();
+                      if (cur == null || !cur.contains("fy9999.top")) {
+                          loadPortalUrl();
+                      }
+                      mainWebView.requestFocus();
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  hideSystemUI();
+                  if (pendingOtaApk != null && pendingOtaApk.exists()) {
+                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
+                          File f = pendingOtaApk;
+                          pendingOtaApk = null;
+                          installDownloadedApk(f);
+                          return;
+                      }
+                  }
+                  if (!otaCheckedThisSession) {
+                      otaCheckedThisSession = true;
+                      handler.postDelayed(() -> checkLauncherCloudOta(false), 5000);
+                  }
+              }
+
+              private void loadPortalUrl() {
+                  SharedPreferences sp = getSharedPreferences("fy_tv_prefs", MODE_PRIVATE);
+                  String savedRoom = sp.getString("room_no", "");
+                  String lanIp = getValidLocalIp();
+                  StringBuilder sb = new StringBuilder(PORTAL_URL);
+                  sb.append("?_boot=").append(System.currentTimeMillis());
+                  if (!savedRoom.isEmpty()) {
+                      sb.append("&room=").append(uriEncode(savedRoom));
+                  }
+                  if (!lanIp.isEmpty()) {
+                      sb.append("&lan_ip=").append(uriEncode(lanIp));
+                  }
+                  mainWebView.loadUrl(sb.toString());
+              }
+
+              private String uriEncode(String s) {
+                  try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return s; }
+              }
+
+              private String getValidLocalIp() {
+                  try {
+                      for (Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces(); en.hasMoreElements(); ) {
+                          NetworkInterface intf = en.nextElement();
+                          for (Enumeration<InetAddress> enumIpAddr = intf.getInetAddresses(); enumIpAddr.hasMoreElements(); ) {
+                              InetAddress inetAddress = enumIpAddr.nextElement();
+                              if (!inetAddress.isLoopbackAddress() && inetAddress instanceof Inet4Address) {
+                                  String ip = inetAddress.getHostAddress();
+                                  if (ip != null && !ip.startsWith("127.")) return ip;
+                              }
+                          }
+                      }
+                  } catch (Exception ignored) {}
+                  return "";
+              }
+
+              private long readLocalBuildTs() {
+                  try {
+                      BufferedReader br = new BufferedReader(new InputStreamReader(getAssets().open("fy_launcher_build.txt")));
+                      String line = br.readLine();
+                      br.close();
+                      if (line != null && line.startsWith("FY_LAUNCHER_TS=")) {
+                          return Long.parseLong(line.substring("FY_LAUNCHER_TS=".length()).trim());
+                      }
+                  } catch (Exception ignored) {}
+                  return 0;
+              }
+
+              private void checkLauncherCloudOta(boolean manual) {
+                  new Thread(() -> {
+                      try {
+                          HttpURLConnection c = (HttpURLConnection) new URL(OTA_API).openConnection();
+                          c.setConnectTimeout(4000);
+                          c.setReadTimeout(4000);
+                          BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()));
+                          StringBuilder sb = new StringBuilder();
+                          String line;
+                          while ((line = br.readLine()) != null) sb.append(line);
+                          br.close();
+                          c.disconnect();
+
+                          String resp = sb.toString();
+                          boolean hasApk = resp.contains("\"has_apk\":true");
+                          long remoteTs = 0;
+                          int idx = resp.indexOf("\"build_ts\":");
+                          if (idx != -1) {
+                              String num = resp.substring(idx + 11).replaceAll("[^0-9]", " ").trim().split("\\s+")[0];
+                              if (!num.isEmpty()) remoteTs = Long.parseLong(num);
+                          }
+                          final long fRemote = remoteTs;
+                          final String apkUrl = "https://fy9999.top/fy_launcher.apk?t=" + fRemote;
+                          handler.post(() -> {
+                              if (hasApk && fRemote > localBuildTs) {
+                                  new AlertDialog.Builder(MainActivity.this)
+                                          .setTitle("☁ 枫悦智慧屏 · 发现云端新版本")
+                                          .setMessage("服务器发布了最新版【枫悦智慧屏】桌面系统，按遥控器【OK】自动下载升级（原房号自动保留）。")
+                                          .setPositiveButton("立即升级 (OK)", (d, w) -> downloadLauncherOta(apkUrl))
+                                          .setNegativeButton("稍后", null)
+                                          .show();
+                              } else if (manual) {
+                                  Toast.makeText(MainActivity.this, "当前智慧屏桌面已是最新云端版本", Toast.LENGTH_SHORT).show();
+                              }
+                          });
+                      } catch (Exception ignored) {}
+                  }).start();
+              }
+
+              private void downloadLauncherOta(String apkUrl) {
+                  ProgressDialog pd = new ProgressDialog(this);
+                  pd.setTitle("正在从酒店云端升级智慧屏桌面...");
+                  pd.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+                  pd.setMax(100);
+                  pd.setCancelable(false);
+                  pd.show();
+
+                  new Thread(() -> {
+                      try {
+                          File otaDir = new File(getFilesDir(), "ota");
+                          if (!otaDir.exists()) otaDir.mkdirs();
+                          File outFile = new File(otaDir, "fy_launcher_ota.apk");
+                          if (outFile.exists()) outFile.delete();
+
+                          HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
+                          c.setConnectTimeout(8000);
+                          c.setReadTimeout(20000);
+                          int total = c.getContentLength();
+
+                          InputStream in = c.getInputStream();
+                          FileOutputStream fos = new FileOutputStream(outFile);
+                          byte[] buf = new byte[16384];
+                          int len;
+                          long sum = 0;
+                          while ((len = in.read(buf)) != -1) {
+                              fos.write(buf, 0, len);
+                              sum += len;
+                              if (total > 0) {
+                                  final int pct = (int) (sum * 100L / total);
+                                  handler.post(() -> pd.setProgress(pct));
+                              }
+                          }
+                          fos.flush();
+                          fos.close();
+                          in.close();
+                          c.disconnect();
+
+                          handler.post(() -> {
+                              pd.dismiss();
+                              installDownloadedApk(outFile);
+                          });
+                      } catch (Exception e) {
+                          handler.post(() -> {
+                              pd.dismiss();
+                              Toast.makeText(MainActivity.this, "云端下载失败，请稍后重试", Toast.LENGTH_LONG).show();
+                          });
+                      }
+                  }).start();
+              }
+
+              private void installDownloadedApk(File apkFile) {
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                          pendingOtaApk = apkFile;
+                          HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 60000;
+                          Toast.makeText(this, "首次升级请按 OK 开启【允许安装此来源应用】，返回即自动完成升级", Toast.LENGTH_LONG).show();
+                          Intent permIt = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
+                          startActivity(permIt);
+                          return;
+                      }
+                      Uri apkUri = FileProvider.getUriForFile(this, "com.fungyuet.tvlauncher.fileprovider", apkFile);
+                      Intent install = new Intent(Intent.ACTION_VIEW);
+                      install.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                      install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                      startActivity(install);
+                  } catch (Exception e) {
+                      Toast.makeText(this, "Install Error: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                  }
+              }
+
+              private void setupWebSettings(WebView wv) {
+                  WebSettings ws = wv.getSettings();
+                  ws.setJavaScriptEnabled(true);
+                  ws.setDomStorageEnabled(true);
+                  ws.setDatabaseEnabled(true);
+                  ws.setMediaPlaybackRequiresUserGesture(false);
+                  ws.setLoadWithOverviewMode(true);
+                  ws.setUseWideViewPort(true);
+                  ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+              }
+
+              private void hideSystemUI() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                  | View.SYSTEM_UI_FLAG_FULLSCREEN);
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) hideSystemUI();
+              }
+
+              @Override
+              public void onBackPressed() {
+                  // 作为系统唯一桌面，在首页按返回键绝不退出 Activity（防止退回空桌面黑屏）！
+                  if (mainWebView != null) {
+                      mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('BACK');}", null);
+                  }
+              }
+
+              @Override
+              public boolean dispatchKeyEvent(KeyEvent event) {
+                  int keyCode = event.getKeyCode();
+                  int action = event.getAction();
+
+                  // 数字键 0-9 原生放行给 WebView（支持按 8888 呼出工程门禁及在输入框输数字房号！）
+                  if ((keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9)
+                          || (keyCode >= KeyEvent.KEYCODE_NUMPAD_0 && keyCode <= KeyEvent.KEYCODE_NUMPAD_9)
+                          || keyCode == KeyEvent.KEYCODE_DEL) {
+                      return super.dispatchKeyEvent(event);
+                  }
+
+                  if (mainWebView != null) {
+                      String mappedKey = null;
+                      switch (keyCode) {
+                          case KeyEvent.KEYCODE_DPAD_UP:     mappedKey = "UP"; break;
+                          case KeyEvent.KEYCODE_DPAD_DOWN:   mappedKey = "DOWN"; break;
+                          case KeyEvent.KEYCODE_DPAD_LEFT:   mappedKey = "LEFT"; break;
+                          case KeyEvent.KEYCODE_DPAD_RIGHT:  mappedKey = "RIGHT"; break;
+                          case KeyEvent.KEYCODE_DPAD_CENTER:
+                          case KeyEvent.KEYCODE_ENTER:
+                          case KeyEvent.KEYCODE_NUMPAD_ENTER: mappedKey = "OK"; break;
+                          case KeyEvent.KEYCODE_BACK:        mappedKey = "BACK"; break;
+                          case KeyEvent.KEYCODE_MENU:        mappedKey = "MENU"; break;
+                      }
+
+                      if (mappedKey != null) {
+                          // 智能判断：如果当前网页焦点在 <input> 输入框且按了 OK 键，放行给系统弹出电视软键盘！
+                          if ("OK".equals(mappedKey)) {
+                              if (action == KeyEvent.ACTION_DOWN) {
+                                  mainWebView.evaluateJavascript(
+                                      "(function(){var a=document.activeElement;if(a&&a.tagName==='INPUT'){return 'INPUT';}if(window.onNativeTvKey){window.onNativeTvKey('OK');}return 'HANDLED';})()",
+                                      res -> {
+                                          if (res != null && res.contains("INPUT")) {
+                                              // 触发原生点击调起安卓电视输入法软键盘
+                                              superDispatchEnter();
+                                          }
+                                      }
+                                  );
+                              }
+                              return true;
+                          }
+
+                          if (action == KeyEvent.ACTION_DOWN) {
+                              final String k = mappedKey;
+                              mainWebView.evaluateJavascript(
+                                      "(function(){var a=document.activeElement;if(a&&a.tagName==='INPUT'&&('" + k + "'==='LEFT'||'" + k + "'==='RIGHT')){return;}" +
+                                      "if(window.onNativeTvKey){window.onNativeTvKey('" + k + "');}})()", null);
+                          }
+                          return true;
+                      }
+                  }
+                  return super.dispatchKeyEvent(event);
+              }
+
+              private void superDispatchEnter() {
+                  try {
+                      android.view.inputmethod.InputMethodManager imm =
+                              (android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                      if (imm != null && mainWebView != null) {
+                          imm.showSoftInput(mainWebView, android.view.inputmethod.InputMethodManager.SHOW_FORCED);
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              public class HotelBridge {
+                  private final Context ctx;
+                  HotelBridge(Context c) { this.ctx = c; }
+
+                  @JavascriptInterface
+                  public boolean launchPackages(String csvPackages) {
+                      if (csvPackages == null || csvPackages.trim().isEmpty()) return false;
+                      PackageManager pm = ctx.getPackageManager();
+                      String[] pkgs = csvPackages.split(",");
+                      for (String raw : pkgs) {
+                          String pkg = raw.trim();
+                          if (pkg.isEmpty()) continue;
+                          try {
+                              Intent intent = pm.getLeanbackLaunchIntentForPackage(pkg);
+                              if (intent == null) intent = pm.getLaunchIntentForPackage(pkg);
+                              if (intent != null) {
+                                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                                  ctx.startActivity(intent);
+                                  return true;
+                              }
+                          } catch (Exception ignored) {}
+                      }
+                      if (csvPackages.contains("youtube")) {
+                          try {
+                              Intent yt = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/tv"));
+                              yt.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                              ctx.startActivity(yt);
+                              return true;
+                          } catch (Exception ignored) {}
+                      }
+                      return false;
+                  }
+
+                  @JavascriptInterface
+                  public void openSettings() {
+                      try {
+                          // 放行 120 秒允许工程人员操作安卓系统设置
+                          HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 120000;
+                          Intent intent = new Intent(Settings.ACTION_SETTINGS);
+                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(intent);
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void openHomeChooser() {
+                      try {
+                          HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 60000;
+                          Intent selector = new Intent(Intent.ACTION_MAIN);
+                          selector.addCategory(Intent.CATEGORY_HOME);
+                          selector.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(Intent.createChooser(selector, "请选择【枫悦智慧屏】设为默认开机主页"));
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void checkOta() {
+                      handler.post(() -> checkLauncherCloudOta(true));
+                  }
+
+                  @JavascriptInterface
+                  public String getLocalIp() {
+                      return getValidLocalIp();
+                  }
+
+                  @JavascriptInterface
+                  public String getRoom() {
+                      return ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).getString("room_no", "");
+                  }
+
+                  @JavascriptInterface
+                  public void setRoom(String room) {
+                      ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).edit().putString("room_no", room == null ? "" : room.trim()).apply();
+                  }
+              }
+          }
+          """)
+          PYEOF
 
       - name: Generate Formal Commercial Keystore
         run: |
@@ -73,11 +833,13 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Build Signed Release APK
-        run: gradle assembleRelease
+      - name: Build Signed Master Launcher APK (fy_launcher.apk)
+        run: |
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/*.apk fy_launcher.apk
 
-      - name: Upload FungYuet_TV.apk
+      - name: Upload fy_launcher.apk
         uses: actions/upload-artifact@v4
         with:
-          name: FungYuet_TV_Installer
-          path: app/build/outputs/apk/release/*.apk
+          name: FungYuet_Master_Launcher_APK
+          path: fy_launcher.apk
