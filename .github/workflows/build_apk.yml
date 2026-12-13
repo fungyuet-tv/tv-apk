@@ -786,12 +786,71 @@ jobs:
 
                   @JavascriptInterface
                   public void openHomeChooser() {
+                      HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 90000;
+                      // 第1优先级：直接强行调起安卓底层隐藏的【默认主屏幕应用 (HOME_SETTINGS)】原生选择页（绕过TCL阉割菜单！）
                       try {
-                          HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 60000;
+                          Intent homeSet = new Intent(Settings.ACTION_HOME_SETTINGS);
+                          homeSet.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(homeSet);
+                          Toast.makeText(ctx, "请在此将【默认主屏幕】选为：枫悦智慧屏", Toast.LENGTH_LONG).show();
+                          return;
+                      } catch (Exception ignored) {}
+
+                      // 第2优先级：直接精准查出当前霸占主页的原厂桌面包名(如 com.tcl.cyberui)，强行弹开它的详情页点【清除默认设置】！
+                      try {
+                          Intent probe = new Intent(Intent.ACTION_MAIN);
+                          probe.addCategory(Intent.CATEGORY_HOME);
+                          android.content.pm.ResolveInfo ri = ctx.getPackageManager().resolveActivity(probe, PackageManager.MATCH_DEFAULT_ONLY);
+                          if (ri != null && ri.activityInfo != null) {
+                              String curHomePkg = ri.activityInfo.packageName;
+                              if (curHomePkg != null && !curHomePkg.equals(ctx.getPackageName()) && !curHomePkg.equals("android")) {
+                                  Intent detail = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + curHomePkg));
+                                  detail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                  ctx.startActivity(detail);
+                                  Toast.makeText(ctx, "请点【清除默认设置】，再按遥控器主页键选【枫悦智慧屏 -> 始终】！", Toast.LENGTH_LONG).show();
+                                  return;
+                              }
+                          }
+                      } catch (Exception ignored) {}
+
+                      // 第3兜底：直接弹出主页选择器
+                      try {
                           Intent selector = new Intent(Intent.ACTION_MAIN);
                           selector.addCategory(Intent.CATEGORY_HOME);
                           selector.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                          ctx.startActivity(Intent.createChooser(selector, "请选择【枫悦智慧屏】设为默认开机主页"));
+                          ctx.startActivity(selector);
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void openAccessibilitySetup() {
+                      HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 90000;
+                      try {
+                          Intent acc = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                          acc.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(acc);
+                          Toast.makeText(ctx, "请找到【枫悦智慧屏·开机与主页霸屏守护】并开启！", Toast.LENGTH_LONG).show();
+                      } catch (Exception e) {
+                          Toast.makeText(ctx, "该机型已精简无障碍页，请使用【设为默认桌面】或【开机自启权限】", Toast.LENGTH_LONG).show();
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void openOverlaySetup() {
+                      HomeGuardService.allowSettingsUntilMs = System.currentTimeMillis() + 90000;
+                      try {
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                              Intent ov = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + ctx.getPackageName()));
+                              ov.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                              ctx.startActivity(ov);
+                              Toast.makeText(ctx, "请开启【允许显示在其他应用的上层】，确保断电开机100%直接弹出枫悦！", Toast.LENGTH_LONG).show();
+                              return;
+                          }
+                      } catch (Exception ignored) {}
+                      try {
+                          Intent selfDetail = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()));
+                          selfDetail.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(selfDetail);
                       } catch (Exception ignored) {}
                   }
 
