@@ -15,7 +15,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Pure HOME Launcher + Cloud Store + USB Manager APK
+      - name: Pure Android SDK Direct Build (15s Zero-Maven Zero-429)
         run: |
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -27,32 +27,34 @@ jobs:
           from PIL import Image, ImageDraw
 
           BUILD_TS = int(time.time())
+          VER_CODE = BUILD_TS // 10
 
-          if os.path.exists("app/src"):
-              shutil.rmtree("app/src")
+          if os.path.exists("build_work"):
+              shutil.rmtree("build_work")
+          os.makedirs("build_work", exist_ok=True)
 
           def w(path, text):
               p = pathlib.Path(path)
               p.parent.mkdir(parents=True, exist_ok=True)
               p.write_text(text.lstrip('\n'), encoding='utf-8')
 
-          # 永久固定商业签名证书（与旧版 100% 兼容，支持无缝覆盖升级）
+          # 永久固定商业签名证书（与旧版 100% 同签名，无缝覆盖升级保留原房号！）
           KS_B64 = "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"
-          os.makedirs("app", exist_ok=True)
-          with open("app/release.keystore", "wb") as kf:
+          with open("build_work/release.keystore", "wb") as kf:
               kf.write(base64.b64decode(KS_B64))
 
-          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi", "xml"]:
-              os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
+          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
+              os.makedirs(f"build_work/res/{d}", exist_ok=True)
+          os.makedirs("build_work/assets", exist_ok=True)
 
           logo = None
           for url in ["https://fy9999.top/logo1.png", "http://fy9999.top/logo1.png", "https://fungyuet.com/logo1.png"]:
               try:
                   req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
                   with urllib.request.urlopen(req, timeout=8) as r:
-                      with open("raw_logo.png", "wb") as f:
+                      with open("build_work/raw_logo.png", "wb") as f:
                           f.write(r.read())
-                  logo = Image.open("raw_logo.png").convert("RGBA")
+                  logo = Image.open("build_work/raw_logo.png").convert("RGBA")
                   break
               except Exception:
                   pass
@@ -64,109 +66,25 @@ jobs:
 
           for sz, folder in [(72, "mipmap-hdpi"), (96, "mipmap-xhdpi"), (144, "mipmap-xxhdpi"), (192, "mipmap-xxxhdpi")]:
               ic = logo.resize((sz, sz), Image.LANCZOS)
-              ic.save(f"app/src/main/res/{folder}/ic_launcher.png", "PNG")
+              ic.save(f"build_work/res/{folder}/ic_launcher.png", "PNG")
 
           banner = Image.new("RGBA", (320, 180), (18, 15, 12, 255))
           bdr = ImageDraw.Draw(banner)
           bdr.rectangle([2, 2, 317, 177], outline=(218, 186, 126, 255), width=3)
           ic_b = logo.resize((110, 110), Image.LANCZOS)
           banner.paste(ic_b, (105, 35), ic_b)
-          banner.save("app/src/main/res/drawable/tv_banner.png", "PNG")
+          banner.save("build_work/res/drawable/tv_banner.png", "PNG")
 
-          w("settings.gradle", """
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "FungYuetSmartScreen"
-          include ':app'
-          """)
+          w("build_work/assets/fy_launcher_build.txt", f"FY_LAUNCHER_TS={BUILD_TS}\n")
 
-          w("build.gradle", """
-          plugins {
-              id 'com.android.application' version '8.2.2' apply false
-          }
-          """)
-
-          w("gradle.properties", """
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          """)
-
-          w("app/build.gradle", f"""
-          plugins {{
-              id 'com.android.application'
-          }}
-          android {{
-              namespace 'com.fungyuet.smartscreen'
-              compileSdk 33
-              defaultConfig {{
-                  applicationId "com.fungyuet.smartscreen"
-                  minSdk 21
-                  targetSdk 28
-                  versionCode {BUILD_TS // 10}
-                  versionName "15.0-MASTER-HOME"
-              }}
-              lint {{
-                  checkReleaseBuilds false
-                  abortOnError false
-              }}
-              androidResources {{
-                  noCompress 'txt'
-              }}
-              signingConfigs {{
-                  release {{
-                      storeFile file("release.keystore")
-                      storePassword "fungyuet888"
-                      keyAlias "fungyuet"
-                      keyPassword "fungyuet888"
-                      v1SigningEnabled true
-                      v2SigningEnabled true
-                  }}
-              }}
-              buildTypes {{
-                  release {{
-                      minifyEnabled false
-                      signingConfig signingConfigs.release
-                  }}
-              }}
-              compileOptions {{
-                  sourceCompatibility JavaVersion.VERSION_1_8
-                  targetCompatibility JavaVersion.VERSION_1_8
-              }}
-          }}
-          dependencies {{
-              implementation 'androidx.core:core:1.9.0'
-          }}
-          """)
-
-          w("app/src/main/assets/fy_launcher_build.txt", f"FY_LAUNCHER_TS={BUILD_TS}\n")
-
-          w("app/src/main/res/xml/file_paths.xml", """
-          <?xml version="1.0" encoding="utf-8"?>
-          <paths>
-              <files-path name="ota_files" path="ota/" />
-              <cache-path name="ota_cache" path="." />
-              <external-path name="ext_root" path="." />
-              <root-path name="usb_root" path="." />
-          </paths>
-          """)
-
-          # 正式注入原生正宫 HOME + LEANBACK_HOME 主桌面标签 + U盘读写支持 + 硬件加速
-          w("app/src/main/AndroidManifest.xml", """
+          w("build_work/AndroidManifest.xml", f"""
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:tools="http://schemas.android.com/tools">
+              package="com.fungyuet.smartscreen"
+              android:versionCode="{VER_CODE}"
+              android:versionName="15.0-MASTER-HOME">
+
+              <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -229,21 +147,11 @@ jobs:
                       </intent-filter>
                   </receiver>
 
-                  <provider
-                      android:name="androidx.core.content.FileProvider"
-                      android:authorities="com.fungyuet.smartscreen.fileprovider"
-                      android:exported="false"
-                      android:grantUriPermissions="true">
-                      <meta-data
-                          android:name="android.support.FILE_PROVIDER_PATHS"
-                          android:resource="@xml/file_paths" />
-                  </provider>
-
               </application>
           </manifest>
           """)
 
-          w("app/src/main/java/com/fungyuet/smartscreen/BootReceiver.java", r"""
+          w("build_work/src/com/fungyuet/smartscreen/BootReceiver.java", r"""
           package com.fungyuet.smartscreen;
 
           import android.content.BroadcastReceiver;
@@ -263,8 +171,7 @@ jobs:
           }
           """)
 
-          # MainActivity：0弹窗 + 0后台高频扫描卡顿 + STR待机唤醒迎宾 + 宝塔云端应用下载安装 + 密码8888内置U盘应用管家
-          w("app/src/main/java/com/fungyuet/smartscreen/MainActivity.java", r"""
+          w("build_work/src/com/fungyuet/smartscreen/MainActivity.java", r"""
           package com.fungyuet.smartscreen;
 
           import android.app.Activity;
@@ -288,6 +195,7 @@ jobs:
           import android.os.Environment;
           import android.os.Handler;
           import android.os.Looper;
+          import android.os.StrictMode;
           import android.os.SystemClock;
           import android.provider.Settings;
           import android.util.TypedValue;
@@ -309,13 +217,12 @@ jobs:
           import android.widget.TextView;
           import android.widget.Toast;
 
-          import androidx.core.content.FileProvider;
-
           import java.io.BufferedReader;
           import java.io.File;
           import java.io.FileOutputStream;
           import java.io.InputStream;
           import java.io.InputStreamReader;
+          import java.lang.reflect.Method;
           import java.net.HttpURLConnection;
           import java.net.Inet4Address;
           import java.net.InetAddress;
@@ -473,7 +380,6 @@ jobs:
                   hideSystemUI();
                   if (mainWebView != null) {
                       String cur = mainWebView.getUrl();
-                      // 从点餐/管家/地图按主页键返回时秒回主屏，若已在主屏则 0 刷新瞬切不黑屏！
                       if (cur == null || !cur.contains("tv_index.php")) {
                           loadPortalUrl(false);
                       } else {
@@ -531,7 +437,6 @@ jobs:
 
               private void handleMainFrameOffline(WebView view, boolean isMainFrame) {
                   if (!isMainFrame) return;
-                  // 如果已经加载成功过一次，遇到短暂网络抖动绝不黑屏，继续保留当前画面！
                   if (pageLoadedOnce) return;
                   pageLoadFailed = true;
                   try {
@@ -637,7 +542,6 @@ jobs:
                   }).start();
               }
 
-              // ☁ 通用宝塔云端 APK 高速下载安装引擎（支持后台应用库一键下发安装爱壹帆/YouTube/直播/投屏）
               private void downloadAndInstallCloudApk(String apkUrl, String appTitle) {
                   ProgressDialog pd = new ProgressDialog(this);
                   pd.setTitle("☁ 正在从枫悦云端加载【" + appTitle + "】...");
@@ -648,9 +552,12 @@ jobs:
 
                   new Thread(() -> {
                       try {
-                          File otaDir = new File(getFilesDir(), "ota");
+                          File baseDir = getExternalCacheDir();
+                          if (baseDir == null) baseDir = getCacheDir();
+                          File otaDir = new File(baseDir, "ota");
                           if (!otaDir.exists()) otaDir.mkdirs();
-                          File outFile = new File(otaDir, "cloud_pkg_" + System.currentTimeMillis() + ".apk");
+                          File outFile = new File(otaDir, "fy_cloud_pkg.apk");
+                          if (outFile.exists()) outFile.delete();
 
                           HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
                           c.setConnectTimeout(8000);
@@ -674,6 +581,7 @@ jobs:
                           fos.close();
                           in.close();
                           c.disconnect();
+                          outFile.setReadable(true, false);
 
                           handler.post(() -> {
                               pd.dismiss();
@@ -696,17 +604,22 @@ jobs:
                           startActivity(permIt);
                           return;
                       }
-                      Uri apkUri = FileProvider.getUriForFile(this, "com.fungyuet.smartscreen.fileprovider", apkFile);
+                      apkFile.setReadable(true, false);
+                      if (Build.VERSION.SDK_INT >= 24) {
+                          try {
+                              Method m = StrictMode.class.getMethod("disableDeathOnFileUriExposure");
+                              m.invoke(null);
+                          } catch (Exception ignored) {}
+                      }
                       Intent install = new Intent(Intent.ACTION_VIEW);
-                      install.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                      install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                      install.setDataAndType(Uri.fromFile(apkFile), "application/vnd.android.package-archive");
+                      install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                       startActivity(install);
                   } catch (Exception e) {
                       Toast.makeText(this, "调起安装器失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
                   }
               }
 
-              // 💾 内置纯净无广告【U盘 APK 离线安装 & 已装应用卸载管家】（藏在 8888 工程后台内，现场插 U 盘随时增删！）
               private void showUsbAndAppManagerDialog() {
                   String[] mainOpts = {
                       "📀 扫描 U 盘安装 APK（插上U盘直接点装）",
@@ -731,6 +644,9 @@ jobs:
               }
 
               private void scanUsbForApks() {
+                  if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"}, 99);
+                  }
                   List<File> foundApks = new ArrayList<>();
                   String[] roots = {"/storage", "/mnt/usb", "/mnt/media_rw", "/mnt", Environment.getExternalStorageDirectory().getAbsolutePath()};
                   for (String r : roots) {
@@ -738,7 +654,7 @@ jobs:
                       if (dir.exists() && dir.canRead()) collectApks(dir, foundApks, 0);
                   }
                   if (foundApks.isEmpty()) {
-                      Toast.makeText(this, "未在 U 盘或存储中发现 .apk 文件（请确认 U 盘已插紧并放入 APK）", Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "未在 U 盘发现 .apk 文件（请确认 U 盘已插好并重试）", Toast.LENGTH_LONG).show();
                       return;
                   }
                   String[] labels = new String[foundApks.size()];
@@ -782,7 +698,7 @@ jobs:
                       }
                   }
                   if (userApps.isEmpty()) {
-                      Toast.makeText(this, "当前除枫悦智慧屏外，暂未安装其他第三方应用", Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "当前除枫悦智慧屏外，未安装其他第三方应用", Toast.LENGTH_LONG).show();
                       return;
                   }
                   String[] names = new String[userApps.size()];
@@ -811,7 +727,6 @@ jobs:
                   ws.setMediaPlaybackRequiresUserGesture(false);
                   ws.setLoadWithOverviewMode(true);
                   ws.setUseWideViewPort(true);
-                  // 断网防罢工：有网走默认新鲜缓存，网络抖动时直接秒读本地闪存不报错！
                   ws.setCacheMode(isNetworkConnected() ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
                   ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
               }
@@ -832,13 +747,11 @@ jobs:
                   if (hasFocus) hideSystemUI();
               }
 
-              // 🎯 极速 0 延迟按键直通：砍掉旧版每次按键都跨桥查 DOM 的卡顿开销，同时保证主桌面按返回键绝不退出！
               @Override
               public boolean dispatchKeyEvent(KeyEvent event) {
                   int keyCode = event.getKeyCode();
                   int action = event.getAction();
 
-                  // 返回键：永远交给网页层（用于退格删字或关弹窗），绝不允许系统 finish 退出主桌面！
                   if (keyCode == KeyEvent.KEYCODE_BACK) {
                       if (action == KeyEvent.ACTION_DOWN && mainWebView != null) {
                           mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('BACK');}", null);
@@ -846,7 +759,6 @@ jobs:
                       return true;
                   }
 
-                  // 菜单键（连按5次召唤工程后台）
                   if (keyCode == KeyEvent.KEYCODE_MENU) {
                       if (action == KeyEvent.ACTION_DOWN && mainWebView != null) {
                           mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('MENU');}", null);
@@ -854,7 +766,6 @@ jobs:
                       return true;
                   }
 
-                  // 其余方向键、数字键、删除键、OK键 100% 原生硬件级直通 WebView（零延迟秒响应！）
                   return super.dispatchKeyEvent(event);
               }
 
@@ -961,15 +872,40 @@ jobs:
           """)
           PYEOF
 
-      - name: Setup Gradle 8.5
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.5'
+          BT="$ANDROID_HOME/build-tools/33.0.2"
+          AJ="$ANDROID_HOME/platforms/android-33/android.jar"
 
-      - name: Build Signed Master HOME APK (fy_launcher.apk)
-        run: |
-          gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk fy_launcher.apk
+          mkdir -p build_work/compiled_res build_work/gen build_work/classes
+          "$BT/aapt2" compile --dir build_work/res -o build_work/compiled_res/res.zip
+          "$BT/aapt2" link -o build_work/unaligned.apk \
+            -I "$AJ" \
+            --manifest build_work/AndroidManifest.xml \
+            -A build_work/assets \
+            --java build_work/gen \
+            --no-compress txt \
+            build_work/compiled_res/res.zip
+
+          javac -encoding UTF-8 -source 1.8 -target 1.8 \
+            -bootclasspath "$AJ" -classpath "$AJ" \
+            -d build_work/classes \
+            $(find build_work/src build_work/gen -name "*.java")
+
+          "$BT/d8" --lib "$AJ" --min-api 21 --output build_work \
+            $(find build_work/classes -name "*.class")
+
+          (cd build_work && zip -q -u unaligned.apk classes.dex)
+          "$BT/zipalign" -f -p 4 build_work/unaligned.apk build_work/aligned.apk
+          "$BT/apksigner" sign \
+            --ks build_work/release.keystore \
+            --ks-pass pass:fungyuet888 \
+            --ks-key-alias fungyuet \
+            --key-pass pass:fungyuet888 \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --out fy_launcher.apk \
+            build_work/aligned.apk
+
+          ls -lh fy_launcher.apk
 
       - name: Upload fy_launcher.apk
         uses: actions/upload-artifact@v4
