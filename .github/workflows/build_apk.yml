@@ -15,7 +15,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Pure Android SDK Direct Build (15s Zero-Maven Zero-429)
+      - name: Pure Android SDK Direct Build (Zero-Maven Zero-429)
         run: |
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -38,7 +38,6 @@ jobs:
               p.parent.mkdir(parents=True, exist_ok=True)
               p.write_text(text.lstrip('\n'), encoding='utf-8')
 
-          # 永久固定商业签名证书（与旧版 100% 同签名，无缝覆盖升级保留原房号！）
           KS_B64 = "MIIK2AIBAzCCCoIGCSqGSIb3DQEHAaCCCnMEggpvMIIKazCCBbIGCSqGSIb3DQEHAaCCBaMEggWfMIIFmzCCBZcGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFET77STQhsajLryNKuJNXoXI0Kg0AgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ9iqDt66fCINstbTgRGyv7ASCBNAGV9gQQzA4WGCfduH2GCYNTlXOwUldLGpNk7KxbP5+jyeUR3AOSp77Tvizwm6PcGdaE+cs7h946Mu3Ju4B6zp0snCE91w8SBmi6F7iWq4XGH8AyDIGURWhdGcH0WugXlFUEFCVpi79z1dJeyGLKI95YzuNB6ODGwXxsm0N4NmNiv/VqEMW4s53KF8fhlELtf1jh837XtgzljElBiwY9Aa43qwhYDCWX/IGwZWL/gl/y6Q8ItD169/CGcDv2/B0/bhTGFcG8Wrw9RL8Anruxy+fEpDcEZJzp/p7ga93TYS8ZXB5oRMIBUwu3kZ8Z4ch4PBGq+qQyFNAf4JhPekNEpVC3U6HXzwwq/7sYUOZc8VNv2GTWp9JpfcGOEcNiDtJ1pDF74fnhx3YOONWWrHZDOSYy1TM8LxxdhaJnXDpuxpYpMf+7aYCnlaCNr0BnDdW3MxP2O5LeZJHdn2YWgUISQUJe3tKROYLHKwaxGTG3KEyqA0Rl8TnOUUXkTlqy1Ae7e98MbDE7sL1vsIXwgLLFHCUjrUDiky86uARWvPSquu2y1MuARFjK9le6WzSIOVnpDJi0T4noQnk7aGoZSLNcs0yuKW2vVc6/Ym/WJiha+E3oRyhu+p4Nw2aWl88Mj4BVGxICTlTu+1krH1e0sj16aFmgYHCMnvAbzyNrljrZhEynV1L314BqefRcsgzA1iTc2SY9fSXJQxQAsC9+6oQncJTzFVYvCiOQVJAXcj1aFFuKAUemKFMv0aZ8w/40uBaCzg81j8FZZAfWX7qIJ5dl1Fmiway4IOSmCM7UTy2qAsdJq4xCzzcvzXalSSLCUhjF3HTcAOsZjxVSBUY57HXtb8uKFDv0eaFrxVcVZBiVGe6z8dwNZCh/pVSOfGmPwA7mipb83FcO9xFJTkZkOjc0xgXtM01uINLxdLnaZECl6c8TQ05cfdSg7Q6kkbBlt0Vwj5WBdkGlDDAoRoc5udEUHami7L5Etk/uoTXuzwLOdL0aTs8pieBD39N3t/iinSzxNCh/qjutEvUK1QWB7uiHqCMKUOEYZcrLH+1BLy6eg3JTaDzjGPt8UfoMnX7cvGd3MMD0Tnf1L1Nw54aMNb12FOFrh33x0A7gSONRTmRTROnhxWs6esyz8sRBosatg4uk26LxZHxDPELtukrLwGAMHKASqEcGZrrO+/hCL0XFEqZKk3r5nh8n9ZvVMVGYepr9cPU2CTfMi61CUm/t9mmTO5OInhBEZ5wv8y2t9ZmmeSwLu8lnorIO5y04gGO7ywxCsJAGYhOCCQD9xv/8kffP7PuSQVIcr1PbE7iqzsehy3XpR8zFDFhpXzRfQRp/nGc160T1eckYmNHNTsp0W8OdPRKdstayxqKjyyMnaNMs6dhJI70K0S/bFbTzj+S4e/c2HFggXT8Tr2v/KbpMcY07imG30xbaeet7EK8yraKSFEawQkJN7qLZQvktDFgupVFCoV9rtkz2p/mfJOAwZf1XvlfR0v9wOVZ5exhi1v6KPw2PTN3d4NETkknc+KtYwu3afWgBvEUjEmEjpE9NyEr+xqpd0g1Ii6JgQdT5iQgVPeFEfXdjPCENC/wNesW2i0aDEkUnWk2NR5MLI03AQKcbZMViVSIWgReZW+8GRmU9VkrZDFEMB8GCSqGSIb3DQEJFDESHhAAZgB1AG4AZwB5AHUAZQB0MCEGCSqGSIb3DQEJFTEUBBJUaW1lIDE3OTcxODc2NzAwNzAwggSxBgkqhkiG9w0BBwagggSiMIIEngIBADCCBJcGCSqGSIb3DQEHATBmBgkqhkiG9w0BBQ0wWTA4BgkqhkiG9w0BBQwwKwQU4sRxPM4O+OuM/sy+FqYAsYf8a8wCAicQAgEgMAwGCCqGSIb3DQIJBQAwHQYJYIZIAWUDBAEqBBCIT5V7/bdCxP730TO4LlRwgIIEIKxAqpvNvv+xK+c+L0QKmx7jMCUc/TpkKranTajBS/vw6A3cM4saodTb/KP4bPYhAhczFIqzf6/1CYsFNkmtCai1D2nG+/LJncWtoCOCDyGHREKUGU/9Uf0xDw8JWPNYMNZQSuX/2M3lN0AbRWsBcuGt/BM+HO8CyxkbmVJFVUUSO2+k1MCVE6xzQzB++41C09NLAsQCiaEkTV1/hML4mdKuhpW5zy2otqsZXc/RRRWlOA8HPy8jzEoVV1AwuYDemRO/RDYPGBN+YWiOnq5cen/bsGbV6HQSwKOGwn5xmW0hkGOnAxzDG6mkwBhnK4MQecxA8TflUC3ldj0AWvBbW0LTWvU1PkJQnPO515klecsS7hxXX8VgbuvkHyzxqLIRa3gL1uQdpAAThSVfWRVL+Iy/hPK3dZrzWRgQBMgahqAUrsifLXRrCEH/psT+FkgrGJIykKD1FF8iPI7u2gJa5a+Xd7JuouOtYsZr6DSwsjZxVqqkJV1lMQF4jz/A3mOcdtcRdcLsqhSVIRoqSwMu+0OCeifLyFTCYkTAWR93jCvicPzNXQ9L889DyA+sGAOzHD0/EE+XrC6XdTpM1TZCSwTg/OOn0W8zYUFfI+A2/Dts3bYRVqdlyIMDxXWBLuAVn+Qg2uKgtSIrtrvuysWrnggVmamJH4wysOlioUdSjikbYlKJaqG49y8GRDVjcWRuvxF4YkedAfpNGaafmqf02wBm92FnImTpjKNaIDDZJb5b936PsK4YF7MtYb8YE/RRPmFCTF3mAr1duy9hnLR6LeE/cwOWI3BtCDAVkQstvHsBhV/pPtaJe3qovgOU7IrtW3Uu4bLPAOdugFq/yjs/7QNzzw6YYk6k9RWUEgXn3Y1TFxjlNqRuPtbBpqQTFmF8QECu0qVkZHjnRNZb0H21cI2NmylbzvMl6t3eMqPS3mSl7c40F6kjBX4nFIhCXokw55h3ippSviNcnNpYaaBvAQNfE2UobXcZJ9TfidUkJTZyOHvQ9wScOP0a5vcPY2MHrw7aNK+gZGqkxfXMfoTxbQudUA+O7vc++kaw3JqKJ9oRyN28CNCW6d2TMugOoNs0pULwfE4gNEIQId8raSqZm64uNfoA4FlBTIjZfC8B5Qd650/OIzyqe8QlXLVeevqUpQHLzoRfQDKA+2N2cyf8m2qAqh63uSegPa9t+EU/uwdEVLKq1w7eSoKxBHMkcxgrc+WiH0sXJcfYNx05TJZjrTL7cxm+kBh3HzQtJznU1vkbBnbAdEqAiYIYYzbvS34oAjNCyM0/QYDPh1DbX1lDL994jWq/WL8x9eVI1vN0PfGg5z/5hqYGt3pPfASO1dKVcXezGxHzXdNfY7cVYJl/MIy5GArGmKGf02OaxH3xOsk6N7ARF/x8EPZVvwYf/zvKjTBNMDEwDQYJYIZIAWUDBAIBBQAEINmcTqtRjBB5mG7UZeegqKYj/YDqthx2Y0acidyKSuCmBBTTA/lQ3fmowZTb9leQtoiGc120PAICJxA="
           with open("build_work/release.keystore", "wb") as kf:
               kf.write(base64.b64decode(KS_B64))
@@ -882,7 +881,6 @@ jobs:
             --manifest build_work/AndroidManifest.xml \
             -A build_work/assets \
             --java build_work/gen \
-            --no-compress txt \
             build_work/compiled_res/res.zip
 
           javac -encoding UTF-8 -source 1.8 -target 1.8 \
