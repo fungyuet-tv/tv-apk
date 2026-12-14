@@ -274,6 +274,8 @@ jobs:
                   h.postDelayed(() -> pullToFront(context), 1800);
                   h.postDelayed(() -> pullToFront(context), 4200);
                   h.postDelayed(() -> pullToFront(context), 7000);
+                  h.postDelayed(() -> pullToFront(context), 12000);
+                  h.postDelayed(() -> pullToFront(context), 18000);
               }
 
               public static void pullToFront(Context ctx) {
@@ -360,6 +362,8 @@ jobs:
               private String lastKnownTopPkg = "";
 
               private static final String[] VENDOR_HOME_PKGS = {
+                  "com.tcl.awesomehotel2",
+                  "com.tcl.tv",
                   "com.tcl.cyberui",
                   "com.tcl.launcher",
                   "com.tcl.tv.launcher",
@@ -643,7 +647,7 @@ jobs:
                   UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
                   if (usm == null) return "";
                   long end = System.currentTimeMillis();
-                  long begin = end - 3000;
+                  long begin = end - 60000;
                   UsageEvents events = usm.queryEvents(begin, end);
                   if (events == null) return "";
                   UsageEvents.Event ev = new UsageEvents.Event();
@@ -806,6 +810,7 @@ jobs:
                   mainWebView = new WebView(this);
                   mainWebView.setBackgroundColor(Color.parseColor("#0B0907"));
                   mainWebView.setFocusable(true);
+                  mainWebView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                   mainWebView.setFocusableInTouchMode(true);
                   setupWebSettings(mainWebView);
                   mainWebView.addJavascriptInterface(new HotelBridge(this), "HotelTV");
