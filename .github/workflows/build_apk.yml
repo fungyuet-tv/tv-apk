@@ -15,7 +15,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Pure Android SDK Direct Build (Zero-Maven Zero-429)
+      - name: Pure Android SDK Direct Build (TCL TV Compatible)
         run: |
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -81,7 +81,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.fungyuet.smartscreen"
               android:versionCode="{VER_CODE}"
-              android:versionName="15.0-MASTER-HOME">
+              android:versionName="16.0-MASTER-HOME">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
@@ -251,7 +251,6 @@ jobs:
               };
               private long localBuildTs = 0;
               private long bootRealtimeMs = SystemClock.elapsedRealtime();
-              private File pendingInstallApk = null;
               private boolean otaCheckedThisSession = false;
               private BroadcastReceiver screenWakeReceiver;
 
@@ -402,14 +401,6 @@ jobs:
                       mainWebView.onResume();
                       mainWebView.requestFocus();
                       mainWebView.evaluateJavascript("try{var v=document.querySelector('video');if(v&&v.paused)v.play();}catch(e){}", null);
-                  }
-                  if (pendingInstallApk != null && pendingInstallApk.exists()) {
-                      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls()) {
-                          File f = pendingInstallApk;
-                          pendingInstallApk = null;
-                          installApkFile(f);
-                          return;
-                      }
                   }
                   if (!otaCheckedThisSession) {
                       otaCheckedThisSession = true;
@@ -631,14 +622,9 @@ jobs:
                   }).start();
               }
 
+              // 直接兼容 TCL 定制安卓电视的安装器调用，跳过会报 No Activity 的 MANAGE_UNKNOWN_APP_SOURCES
               private void installApkFile(File apkFile) {
                   try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
-                          pendingInstallApk = apkFile;
-                          Intent permIt = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()));
-                          startActivity(permIt);
-                          return;
-                      }
                       apkFile.setReadable(true, false);
                       if (Build.VERSION.SDK_INT >= 24) {
                           try {
@@ -651,7 +637,7 @@ jobs:
                       install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
                       startActivity(install);
                   } catch (Exception e) {
-                      Toast.makeText(this, "调起安装器失败: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "请先通过电脑赋予安装权限: " + e.getMessage(), Toast.LENGTH_LONG).show();
                   }
               }
 
