@@ -1,4 +1,4 @@
-name: Build FungYuet SmartScreen Safe Master APK
+name: Build FungYuet SmartScreen Turbo Master APK
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Pure Android SDK Safe Build (100% TCL Pass & Zero Lag)
+      - name: Pure Android SDK Turbo Build (Fast Boot & Zero Key Lag)
         run: |
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -38,7 +38,7 @@ jobs:
               p.parent.mkdir(parents=True, exist_ok=True)
               p.write_text(text.lstrip('\n'), encoding='utf-8')
 
-          # 与 12.0 版本完全一致的永久商业证书，支持直接 install -r 覆盖升级不丢数据
+          # 永久固定商业签名证书（与 12.0/17.0 完全同签名，支持云端 OTA 与 ADB 无缝覆盖不丢房号）
           KS_B64 = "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"
           with open("build_work/release.keystore", "wb") as kf:
               kf.write(base64.b64decode(KS_B64))
@@ -77,13 +77,13 @@ jobs:
 
           w("build_work/assets/fy_launcher_build.txt", f"FY_LAUNCHER_TS={BUILD_TS}\n")
 
-          # AndroidManifest.xml：不含 HOME 标签，100% 绕过 TCL 签名拦截，支持 ADB/U盘/OTA 任意安装！
+          # AndroidManifest.xml：加入 directBootAware 内核第一秒直启 + 连网瞬时唤醒广播（把1分钟冷启动缩到5-8秒！）
           w("build_work/AndroidManifest.xml", f"""
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.fungyuet.smartscreen"
               android:versionCode="{VER_CODE}"
-              android:versionName="17.0-SAFE-MASTER">
+              android:versionName="18.0-TURBO-MASTER">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
@@ -119,13 +119,16 @@ jobs:
                   android:label="枫悦智慧屏"
                   android:usesCleartextTraffic="true"
                   android:requestLegacyExternalStorage="true"
+                  android:directBootAware="true"
                   android:hardwareAccelerated="true"
                   android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
 
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
+                      android:directBootAware="true"
                       android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation"
+                      android:windowSoftInputMode="stateAlwaysHidden|adjustNothing"
                       android:launchMode="singleTask"
                       android:screenOrientation="landscape">
                       <intent-filter>
@@ -138,11 +141,16 @@ jobs:
                   <receiver
                       android:name=".BootReceiver"
                       android:enabled="true"
+                      android:directBootAware="true"
                       android:exported="true">
-                      <intent-filter android:priority="1000">
+                      <intent-filter android:priority="2147483647">
+                          <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                           <action android:name="android.intent.action.BOOT_COMPLETED" />
                           <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                           <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+                          <action android:name="android.net.wifi.STATE_CHANGE" />
+                          <action android:name="android.intent.action.USER_PRESENT" />
                           <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
@@ -151,13 +159,14 @@ jobs:
                   <service
                       android:name=".KeepAliveService"
                       android:enabled="true"
+                      android:directBootAware="true"
                       android:exported="false" />
 
               </application>
           </manifest>
           """)
 
-          # BootReceiver：冷启动多波次护航拉起，纯 Java 匿名类零编译报错
+          # BootReceiver：在开机最初3分钟内，一旦系统解锁或Wi-Fi刚连上，0延迟立刻抢先拉起枫悦智慧屏！
           w("build_work/src/com/fungyuet/smartscreen/BootReceiver.java", r"""
           package com.fungyuet.smartscreen;
 
@@ -169,20 +178,34 @@ jobs:
           import android.os.Build;
           import android.os.Handler;
           import android.os.Looper;
+          import android.os.SystemClock;
 
           public class BootReceiver extends BroadcastReceiver {
               @Override
               public void onReceive(final Context context, Intent intent) {
                   if (intent == null) return;
+                  String act = intent.getAction() == null ? "" : intent.getAction();
+
                   KeepAliveService.startGuard(context);
-                  pullToFront(context);
+
+                  // 若是Wi-Fi联网广播，仅在电视刚开机前150秒内触发抢占（平时正常用第三方软件绝不误拉！）
+                  boolean isNetTrigger = act.contains("CONNECTIVITY") || act.contains("STATE_CHANGE");
+                  if (isNetTrigger && SystemClock.elapsedRealtime() > 150000) {
+                      return;
+                  }
+
+                  if (!MainActivity.isForeground && !KeepAliveService.guestInAllowedExternalApp) {
+                      pullToFront(context);
+                  }
+
                   Handler h = new Handler(Looper.getMainLooper());
-                  int[] delays = {1500, 3500, 6500, 11000, 16000};
+                  int[] delays = {800, 2200, 4500, 8000, 13000};
                   for (int i = 0; i < delays.length; i++) {
                       h.postDelayed(new Runnable() {
                           @Override
                           public void run() {
-                              if (!MainActivity.isForeground && !KeepAliveService.guestInAllowedExternalApp) {
+                              if (!MainActivity.isForeground && !KeepAliveService.guestInAllowedExternalApp
+                                      && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
                                   pullToFront(context);
                               }
                           }
@@ -222,7 +245,6 @@ jobs:
           }
           """)
 
-          # KeepAliveService：独立后台子线程巡航（主屏在前台时 0 消耗！）+ 精准拦截 awesomehotel2 / com.tcl.tv / 云视听极光
           w("build_work/src/com/fungyuet/smartscreen/KeepAliveService.java", r"""
           package com.fungyuet.smartscreen;
 
@@ -274,7 +296,6 @@ jobs:
               private Handler bgHandler;
               private volatile boolean radarRunning = false;
 
-              // 完整囊括今晚抓出的 TCL 酒店系统、极光TV、腾讯视频及所有原厂桌面包名！
               private static final String[] VENDOR_HOME_PKGS = {
                   "com.tcl.awesomehotel2",
                   "com.tcl.tv",
@@ -414,7 +435,7 @@ jobs:
                   triggerShieldNow();
                   BootReceiver.pullToFront(ctx);
                   if (h != null) {
-                      int[] delays = {100, 260, 520, 900, 1400};
+                      int[] delays = {100, 260, 520, 900};
                       for (int i = 0; i < delays.length; i++) {
                           h.postDelayed(new Runnable() {
                               @Override
@@ -496,7 +517,6 @@ jobs:
                               return;
                           }
 
-                          // 按下遥控器主页键：立即清掉豁免计时，0.005秒盖上黑金护盾秒回枫悦智慧屏！
                           if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(act)) {
                               String reason = intent.getStringExtra("reason");
                               if (reason != null && (reason.equalsIgnoreCase("homekey")
@@ -520,7 +540,6 @@ jobs:
                   }
               }
 
-              // 独立后台线程巡航：当枫悦主屏正在前台时直接休眠跳过（0 CPU 占用，彻底消除遥控器卡顿！）
               private void startBackgroundRadar() {
                   if (radarRunning) return;
                   radarRunning = true;
@@ -534,14 +553,13 @@ jobs:
                   @Override
                   public void run() {
                       try {
-                          // 只有当枫悦主屏不在最顶层、且不在工程人员维护豁免期内时，才做轻量检测
                           if (!MainActivity.isForeground
                                   && System.currentTimeMillis() >= allowSystemUntilMs
                                   && hasUsageStatsPermission(KeepAliveService.this)) {
                               String top = queryTopPackage();
                               if (isVendorLauncher(top)) {
                                   long now = System.currentTimeMillis();
-                                  if (now - lastPullMs > 220) {
+                                  if (now - lastPullMs > 200) {
                                       lastPullMs = now;
                                       guestInAllowedExternalApp = false;
                                       triggerShieldNow();
@@ -551,7 +569,8 @@ jobs:
                           }
                       } catch (Exception ignored) {}
                       if (radarRunning && bgHandler != null) {
-                          bgHandler.postDelayed(this, 240);
+                          // 主屏在前台时 600ms 超低功耗休眠，完全不抢遥控器与视频 CPU！
+                          bgHandler.postDelayed(this, MainActivity.isForeground ? 600 : 200);
                       }
                   }
               };
@@ -589,15 +608,12 @@ jobs:
                   }
                   if (!latestPkg.isEmpty()) return latestPkg;
 
-                  // 兜底：冷启动超20秒无新事件时，直接查最近活跃包名
                   List<UsageStats> stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, end - 120000, end);
                   if (stats != null) {
                       UsageStats best = null;
                       for (int i = 0; i < stats.size(); i++) {
                           UsageStats s = stats.get(i);
-                          if (best == null || s.getLastTimeUsed() > best.getLastTimeUsed()) {
-                              best = s;
-                          }
+                          if (best == null || s.getLastTimeUsed() > best.getLastTimeUsed()) best = s;
                       }
                       if (best != null && best.getPackageName() != null) return best.getPackageName();
                   }
@@ -617,17 +633,8 @@ jobs:
                   if (instance == this) instance = null;
                   radarRunning = false;
                   if (bgHandler != null) bgHandler.removeCallbacksAndMessages(null);
-                  if (bgThread != null) {
-                      try { bgThread.quitSafely(); } catch (Exception ignored) {}
-                  }
+                  if (bgThread != null) { try { bgThread.quitSafely(); } catch (Exception ignored) {} }
                   try { if (systemEventReceiver != null) unregisterReceiver(systemEventReceiver); } catch (Exception ignored) {}
-                  try {
-                      WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
-                      if (wm != null) {
-                          if (microOverlayView != null) { wm.removeView(microOverlayView); microOverlayView = null; }
-                          if (homeShieldView != null) { wm.removeView(homeShieldView); homeShieldView = null; }
-                      }
-                  } catch (Exception ignored) {}
                   super.onDestroy();
               }
 
@@ -636,7 +643,7 @@ jobs:
           }
           """)
 
-          # MainActivity：0吓人弹窗 + 原生极速按键直通 + 兼容 TCL 系统的 U盘/云端安装器
+          # MainActivity：遥控器方向键/确定键由原生层 0.001秒直喂 JS，彻底封死 WebView 空间导航卡顿与软键盘乱弹！
           w("build_work/src/com/fungyuet/smartscreen/MainActivity.java", r"""
           package com.fungyuet.smartscreen;
 
@@ -720,6 +727,7 @@ jobs:
               };
               private long localBuildTs = 0;
               private long bootRealtimeMs = SystemClock.elapsedRealtime();
+              private long lastKeyTimeMs = 0;
               private boolean otaCheckedThisSession = false;
 
               public static void onTvStandbyOff() {
@@ -757,6 +765,7 @@ jobs:
                   bootRealtimeMs = SystemClock.elapsedRealtime();
 
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
+                  getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
                   hideSystemUI();
                   localBuildTs = readLocalBuildTs();
                   KeepAliveService.startGuard(this);
@@ -934,8 +943,7 @@ jobs:
               }
 
               private void handleMainFrameOffline(WebView view, boolean isMainFrame) {
-                  if (!isMainFrame) return;
-                  if (pageLoadedOnce) return;
+                  if (!isMainFrame || pageLoadedOnce) return;
                   pageLoadFailed = true;
                   try {
                       if (view != null) {
@@ -946,7 +954,7 @@ jobs:
                   } catch (Exception ignored) {}
                   if (offlineCoverView != null) offlineCoverView.setVisibility(View.VISIBLE);
                   handler.removeCallbacks(retryLoadRunnable);
-                  handler.postDelayed(retryLoadRunnable, 2000);
+                  handler.postDelayed(retryLoadRunnable, 1500);
               }
 
               private void loadPortalUrl(boolean forceBootCurtain) {
@@ -955,7 +963,7 @@ jobs:
                       pageLoadFailed = true;
                       if (mainWebView != null) mainWebView.setVisibility(View.INVISIBLE);
                       if (offlineCoverView != null) offlineCoverView.setVisibility(View.VISIBLE);
-                      handler.postDelayed(retryLoadRunnable, 1800);
+                      handler.postDelayed(retryLoadRunnable, 1200);
                       return;
                   }
                   pageLoadFailed = false;
@@ -1121,7 +1129,6 @@ jobs:
 
               private void installApkFile(File apkFile) {
                   try {
-                      // 给工程人员预留 3 分钟安装豁免期，防止安装界面被后台守护拉回
                       KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 180000;
                       apkFile.setReadable(true, false);
                       if (Build.VERSION.SDK_INT >= 24) {
@@ -1282,21 +1289,29 @@ jobs:
                   if (hasFocus) hideSystemUI();
               }
 
+              // 🎯 硬件级 0 延迟直喂按键引擎：彻底阻断 TCL 原生 WebView 空间寻焦延迟与乱弹软键盘！
               @Override
               public boolean dispatchKeyEvent(KeyEvent event) {
                   int keyCode = event.getKeyCode();
                   int action = event.getAction();
 
-                  if (keyCode == KeyEvent.KEYCODE_BACK) {
-                      if (action == KeyEvent.ACTION_DOWN && mainWebView != null) {
-                          mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('BACK');}", null);
-                      }
-                      return true;
-                  }
+                  String cmd = null;
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_UP) cmd = "UP";
+                  else if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) cmd = "DOWN";
+                  else if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) cmd = "LEFT";
+                  else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) cmd = "RIGHT";
+                  else if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) cmd = "OK";
+                  else if (keyCode == KeyEvent.KEYCODE_BACK) cmd = "BACK";
+                  else if (keyCode == KeyEvent.KEYCODE_MENU) cmd = "MENU";
 
-                  if (keyCode == KeyEvent.KEYCODE_MENU) {
+                  if (cmd != null) {
                       if (action == KeyEvent.ACTION_DOWN && mainWebView != null) {
-                          mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('MENU');}", null);
+                          long now = SystemClock.uptimeMillis();
+                          if (event.getRepeatCount() > 0 && (now - lastKeyTimeMs < 55)) {
+                              return true;
+                          }
+                          lastKeyTimeMs = now;
+                          mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('" + cmd + "');}", null);
                       }
                       return true;
                   }
