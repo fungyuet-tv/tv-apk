@@ -1,4 +1,4 @@
-name: Build FungYuet SmartScreen V21 Accessibility Kernel Guard
+name: Build FungYuet SmartScreen V22 Self-Healing Kernel Guard
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build V21 Accessibility Instant Guard APK
+      - name: Build V22 Self-Healing APK
         run: |
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -79,11 +79,10 @@ jobs:
           w("build_work/res/values/strings.xml", """
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <string name="acc_desc">枫悦智慧屏系统级桌面守护引擎</string>
+              <string name="acc_desc">枫悦智慧屏系统级桌面自愈守护引擎</string>
           </resources>
           """)
 
-          # 系统级无障碍配置：监听所有窗口切换 + 拦截硬件主页键
           w("build_work/res/xml/fy_acc_config.xml", """
           <?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
@@ -96,12 +95,13 @@ jobs:
               android:notificationTimeout="20" />
           """)
 
+          # 🔥 关键新增声明：WRITE_SECURE_SETTINGS + WRITE_SETTINGS，让 APK 断电重启后能自己给自己重开无障碍与后台白名单！
           w("build_work/AndroidManifest.xml", f"""
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.fungyuet.smartscreen"
               android:versionCode="{VER_CODE}"
-              android:versionName="21.0-KERNEL-GUARD">
+              android:versionName="22.0-SELF-HEALING">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
@@ -114,6 +114,8 @@ jobs:
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+              <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
               <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
               <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -135,6 +137,7 @@ jobs:
                   android:roundIcon="@mipmap/ic_launcher"
                   android:banner="@drawable/tv_banner"
                   android:label="枫悦智慧屏"
+                  android:persistent="true"
                   android:usesCleartextTraffic="true"
                   android:requestLegacyExternalStorage="true"
                   android:directBootAware="true"
@@ -147,6 +150,7 @@ jobs:
                       android:directBootAware="true"
                       android:clearTaskOnLaunch="true"
                       android:stateNotNeeded="true"
+                      android:excludeFromRecents="false"
                       android:configChanges="orientation|screenSize|keyboardHidden|keyboard|navigation"
                       android:windowSoftInputMode="stateAlwaysHidden|adjustNothing"
                       android:launchMode="singleTask"
@@ -170,7 +174,6 @@ jobs:
                       </intent-filter>
                   </activity-alias>
 
-                  <!-- 👑 安卓最高系统级无障碍守护服务：开机第1秒由系统内核亲自拉起，0.05秒瞬间反杀 cyberui / awesomehotel2 / HDMI无信号 -->
                   <service
                       android:name=".FyAccessibilityGuard"
                       android:label="枫悦智慧屏内核守护"
@@ -196,9 +199,12 @@ jobs:
                           <action android:name="android.intent.action.BOOT_COMPLETED" />
                           <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                           <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                          <action android:name="android.intent.action.TIME_SET" />
+                          <action android:name="android.intent.action.TIME_TICK" />
                           <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
                           <action android:name="android.net.wifi.STATE_CHANGE" />
                           <action android:name="android.intent.action.USER_PRESENT" />
+                          <action android:name="android.intent.action.PACKAGE_RESTARTED" />
                           <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                           <category android:name="android.intent.category.DEFAULT" />
                       </intent-filter>
@@ -214,7 +220,6 @@ jobs:
           </manifest>
           """)
 
-          # 新增：内核级无障碍瞬时拦截器（无需禁用原厂桌面，只要 cyberui / awesomehotel2 / com.tcl.tv 敢冒头，0.05秒直接盖回枫悦！）
           w("build_work/src/com/fungyuet/smartscreen/FyAccessibilityGuard.java", r"""
           package com.fungyuet.smartscreen;
 
@@ -228,7 +233,7 @@ jobs:
 
           public class FyAccessibilityGuard extends AccessibilityService {
 
-              public static FyAccessibilityGuard instance = null;
+              public static volatile FyAccessibilityGuard instance = null;
               private final Handler h = new Handler(Looper.getMainLooper());
               private long lastInterceptMs = 0;
 
@@ -242,6 +247,7 @@ jobs:
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) disableSelf();
                       return;
                   }
+                  KeepAliveService.selfHealAccessibilityAndSettings(getApplicationContext());
                   KeepAliveService.startGuard(getApplicationContext());
                   if (!MainActivity.isForeground
                           && !KeepAliveService.guestInAllowedExternalApp
@@ -260,32 +266,32 @@ jobs:
                   String pkg = pkgCs.toString();
                   if (pkg.isEmpty() || pkg.equals(getPackageName()) || pkg.startsWith("com.fungyuet.")) return;
 
-                  // 若客人正在正常看 YouTube / 爱壹帆 / 电视直播等第三方受邀软件，只有当原厂桌面抢屏时才出手拦截
                   if (isBlockedVendorScreen(pkg)) {
                       long now = System.currentTimeMillis();
-                      if (now - lastInterceptMs > 120) {
+                      if (now - lastInterceptMs > 100) {
                           lastInterceptMs = now;
                           KeepAliveService.guestInAllowedExternalApp = false;
                           KeepAliveService.triggerShieldNow();
                           BootReceiver.pullToFront(getApplicationContext());
-                          h.postDelayed(new Runnable() {
-                              @Override
-                              public void run() {
-                                  if (!KeepAliveService.isDecommissioned
-                                          && !MainActivity.isForeground
-                                          && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
-                                      BootReceiver.pullToFront(getApplicationContext());
+                          int[] waves = {120, 320, 700};
+                          for (int i = 0; i < waves.length; i++) {
+                              h.postDelayed(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      if (!KeepAliveService.isDecommissioned
+                                              && !MainActivity.isForeground
+                                              && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
+                                          BootReceiver.pullToFront(getApplicationContext());
+                                      }
                                   }
-                              }
-                          }, 150);
+                              }, waves[i]);
+                          }
                       }
                   }
               }
 
               private boolean isBlockedVendorScreen(String pkg) {
                   String p = pkg.toLowerCase();
-                  // 精准拦截：3楼灵控 cyberui、客房商用 awesomehotel2、以及开机误跳的 com.tcl.tv (HDMI1无信号界面)！
-                  // 注：若工程人员在 8888 点了【暂停守护3分钟】，allowSystemUntilMs 会放行，此时可自由进 com.tcl.tv 信号源！
                   if (p.equals("com.tcl.cyberui")
                           || p.equals("com.tcl.awesomehotel2")
                           || p.equals("com.tcl.tv")
@@ -307,7 +313,6 @@ jobs:
                   if (System.currentTimeMillis() < KeepAliveService.allowSystemUntilMs) return false;
 
                   int code = event.getKeyCode();
-                  // 硬件级截胡遥控器【小房子主页键】和【TV/信源键(非工程模式下防客人误触进HDMI无信号)】
                   if (code == KeyEvent.KEYCODE_HOME) {
                       if (event.getAction() == KeyEvent.ACTION_DOWN) {
                           KeepAliveService.guestInAllowedExternalApp = false;
@@ -340,6 +345,7 @@ jobs:
           package com.fungyuet.smartscreen;
 
           import android.app.ActivityManager;
+          import android.app.AlarmManager;
           import android.app.PendingIntent;
           import android.content.BroadcastReceiver;
           import android.content.Context;
@@ -357,32 +363,57 @@ jobs:
                   SharedPreferences sp = context.getSharedPreferences("fy_tv_prefs", Context.MODE_PRIVATE);
                   if (sp.getBoolean("decommissioned", false)) return;
 
-                  String act = intent.getAction() == null ? "" : intent.getAction();
+                  // 🔥 断电开机收到任何系统广播的第 0.01 秒：立即自愈重开无障碍开关！
+                  KeepAliveService.selfHealAccessibilityAndSettings(context);
                   KeepAliveService.startGuard(context);
-
-                  boolean isNetTrigger = act.contains("CONNECTIVITY") || act.contains("STATE_CHANGE");
-                  if (isNetTrigger && SystemClock.elapsedRealtime() > 160000) return;
+                  scheduleWatchdogAlarms(context);
 
                   if (!MainActivity.isForeground && !KeepAliveService.guestInAllowedExternalApp
                           && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
                       pullToFront(context);
                   }
 
+                  // 覆盖开机前 100 秒内 TCL 在第 30s / 60s / 90s 的所有抢屏波次！
                   Handler h = new Handler(Looper.getMainLooper());
-                  int[] delays = {500, 1500, 3500, 7000};
+                  int[] delays = {800, 2500, 6000, 15000, 28000, 33000, 45000, 62000, 75000, 95000};
                   for (int i = 0; i < delays.length; i++) {
                       h.postDelayed(new Runnable() {
                           @Override
                           public void run() {
-                              if (!KeepAliveService.isDecommissioned
-                                      && !MainActivity.isForeground
-                                      && !KeepAliveService.guestInAllowedExternalApp
-                                      && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
-                                  pullToFront(context);
+                              if (!KeepAliveService.isDecommissioned) {
+                                  KeepAliveService.selfHealAccessibilityAndSettings(context);
+                                  if (!MainActivity.isForeground
+                                          && !KeepAliveService.guestInAllowedExternalApp
+                                          && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
+                                      pullToFront(context);
+                                  }
                               }
                           }
                       }, delays[i]);
                   }
+              }
+
+              // 利用系统硬件级 AlarmManager 在开机前 2 分钟密集埋设唤醒锚点（就算 TCL 强杀进程也会被系统时钟当场复活！）
+              public static void scheduleWatchdogAlarms(Context ctx) {
+                  try {
+                      if (SystemClock.elapsedRealtime() > 240000 || KeepAliveService.isDecommissioned) return;
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return;
+                      Intent i = new Intent(ctx, MainActivity.class);
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                      int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
+                      int[] secs = {20, 32, 48, 63, 80};
+                      for (int idx = 0; idx < secs.length; idx++) {
+                          PendingIntent pi = PendingIntent.getActivity(ctx, 200 + idx, i, flags);
+                          long trig = SystemClock.elapsedRealtime() + (secs[idx] * 1000L);
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                              am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, trig, pi);
+                          } else {
+                              am.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, trig, pi);
+                          }
+                      }
+                  } catch (Exception ignored) {}
               }
 
               public static void pullToFront(Context ctx) {
@@ -426,6 +457,7 @@ jobs:
           import android.app.usage.UsageStats;
           import android.app.usage.UsageStatsManager;
           import android.content.BroadcastReceiver;
+          import android.content.ContentResolver;
           import android.content.Context;
           import android.content.Intent;
           import android.content.IntentFilter;
@@ -438,6 +470,7 @@ jobs:
           import android.os.IBinder;
           import android.os.Looper;
           import android.os.Process;
+          import android.os.SystemClock;
           import android.provider.Settings;
           import android.util.TypedValue;
           import android.view.Gravity;
@@ -483,12 +516,41 @@ jobs:
                   "com.android.launcher3"
               };
 
+              // 🔥 核心黑科技：断电冷启动后，就算 TCL 固件把无障碍和后台权限重置归零，APK 自己利用永久 WRITE_SECURE_SETTINGS 权限 0.01 秒自动重新焊死！
+              public static void selfHealAccessibilityAndSettings(Context ctx) {
+                  if (isDecommissioned) return;
+                  try {
+                      ContentResolver cr = ctx.getContentResolver();
+                      String svcShort = "com.fungyuet.smartscreen/.FyAccessibilityGuard";
+                      String svcFull  = "com.fungyuet.smartscreen/com.fungyuet.smartscreen.FyAccessibilityGuard";
+                      String cur = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                      if (cur == null || (!cur.contains("FyAccessibilityGuard"))) {
+                          String merged = (cur == null || cur.trim().isEmpty())
+                                  ? (svcShort + ":" + svcFull)
+                                  : (cur + ":" + svcShort + ":" + svcFull);
+                          Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, merged);
+                      }
+                      Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+                      Settings.Global.putInt(cr, "background_activity_starts_enabled", 1);
+                      Settings.Global.putInt(cr, "power_on_source", 0);
+                  } catch (Exception ignored) {}
+              }
+
+              public static void clearAccessibilityOnDecommission(Context ctx) {
+                  try {
+                      ContentResolver cr = ctx.getContentResolver();
+                      Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, "");
+                      Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 0);
+                  } catch (Exception ignored) {}
+              }
+
               public static void startGuard(Context ctx) {
                   if (isDecommissioned) return;
                   if (ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).getBoolean("decommissioned", false)) {
                       isDecommissioned = true;
                       return;
                   }
+                  selfHealAccessibilityAndSettings(ctx);
                   try {
                       Intent s = new Intent(ctx, KeepAliveService.class);
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(s);
@@ -499,6 +561,7 @@ jobs:
               public static void stopGuardCompletely(Context ctx) {
                   isDecommissioned = true;
                   allowSystemUntilMs = Long.MAX_VALUE;
+                  clearAccessibilityOnDecommission(ctx);
                   FyAccessibilityGuard.shutdownAccessibilitySelf();
                   final KeepAliveService svc = instance;
                   if (svc != null) {
@@ -621,7 +684,7 @@ jobs:
                   triggerShieldNow();
                   BootReceiver.pullToFront(ctx);
                   if (h != null) {
-                      int[] delays = {100, 260, 520};
+                      int[] delays = {100, 260, 550};
                       for (int i = 0; i < delays.length; i++) {
                           h.postDelayed(new Runnable() {
                               @Override
@@ -644,6 +707,7 @@ jobs:
                       return;
                   }
                   instance = this;
+                  selfHealAccessibilityAndSettings(this);
                   promoteForeground();
                   attachMicroOverlayIfPermitted();
                   registerSystemReceivers();
@@ -694,6 +758,7 @@ jobs:
                       public void onReceive(Context context, Intent intent) {
                           if (isDecommissioned || intent == null || intent.getAction() == null) return;
                           String act = intent.getAction();
+                          selfHealAccessibilityAndSettings(context);
 
                           if (Intent.ACTION_SCREEN_OFF.equals(act)) {
                               guestInAllowedExternalApp = false;
@@ -722,6 +787,7 @@ jobs:
                   f.addAction(Intent.ACTION_SCREEN_ON);
                   f.addAction(Intent.ACTION_USER_PRESENT);
                   f.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
+                  f.addAction(Intent.ACTION_TIME_TICK);
                   if (Build.VERSION.SDK_INT >= 33) registerReceiver(systemEventReceiver, f, Context.RECEIVER_EXPORTED);
                   else registerReceiver(systemEventReceiver, f);
               }
@@ -740,23 +806,36 @@ jobs:
                   public void run() {
                       if (isDecommissioned) return;
                       try {
+                          // 每轮巡检自动自愈无障碍开关（防 TCL 任何时刻偷删无障碍配置！）
+                          if (FyAccessibilityGuard.instance == null) {
+                              selfHealAccessibilityAndSettings(KeepAliveService.this);
+                          }
+
                           if (!MainActivity.isForeground
-                                  && System.currentTimeMillis() >= allowSystemUntilMs
-                                  && hasUsageStatsPermission(KeepAliveService.this)) {
-                              String top = queryTopPackage();
-                              if (isVendorLauncher(top)) {
+                                  && System.currentTimeMillis() >= allowSystemUntilMs) {
+                              // 🔥 开机前 150 秒霸道保护期：只要客人没主动点开第三方 APP，无论 TCL 跳去哪（cyberui / HDMI），直接拉回枫悦！
+                              if (!guestInAllowedExternalApp && SystemClock.elapsedRealtime() < 150000) {
                                   long now = System.currentTimeMillis();
-                                  if (now - lastPullMs > 180) {
+                                  if (now - lastPullMs > 450) {
                                       lastPullMs = now;
-                                      guestInAllowedExternalApp = false;
-                                      triggerShieldNow();
                                       BootReceiver.pullToFront(KeepAliveService.this);
+                                  }
+                              } else if (hasUsageStatsPermission(KeepAliveService.this)) {
+                                  String top = queryTopPackage();
+                                  if (isVendorLauncher(top)) {
+                                      long now = System.currentTimeMillis();
+                                      if (now - lastPullMs > 180) {
+                                          lastPullMs = now;
+                                          guestInAllowedExternalApp = false;
+                                          triggerShieldNow();
+                                          BootReceiver.pullToFront(KeepAliveService.this);
+                                      }
                                   }
                               }
                           }
                       } catch (Exception ignored) {}
                       if (radarRunning && bgHandler != null && !isDecommissioned) {
-                          bgHandler.postDelayed(this, MainActivity.isForeground ? 650 : 200);
+                          bgHandler.postDelayed(this, MainActivity.isForeground ? 800 : 250);
                       }
                   }
               };
@@ -810,6 +889,7 @@ jobs:
               public int onStartCommand(Intent intent, int flags, int startId) {
                   if (isDecommissioned) { stopSelf(); return START_NOT_STICKY; }
                   instance = this;
+                  selfHealAccessibilityAndSettings(this);
                   attachMicroOverlayIfPermitted();
                   if (!radarRunning) startBackgroundRadar();
                   return START_STICKY;
@@ -962,7 +1042,10 @@ jobs:
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
                   getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
                   hideSystemUI();
+
+                  KeepAliveService.selfHealAccessibilityAndSettings(this);
                   KeepAliveService.startGuard(this);
+                  BootReceiver.scheduleWatchdogAlarms(this);
 
                   FrameLayout root = new FrameLayout(this);
                   root.setBackgroundColor(Color.parseColor("#0B0907"));
@@ -1053,6 +1136,7 @@ jobs:
                   netRecoverReceiver = new BroadcastReceiver() {
                       @Override
                       public void onReceive(Context context, Intent intent) {
+                          KeepAliveService.selfHealAccessibilityAndSettings(context);
                           if (!pageLoadedOnce && isNetworkConnected()) loadPortalUrl(true);
                       }
                   };
@@ -1168,6 +1252,7 @@ jobs:
                   KeepAliveService.guestInAllowedExternalApp = false;
                   KeepAliveService.allowSystemUntilMs = 0;
                   KeepAliveService.dismissShieldNow();
+                  KeepAliveService.selfHealAccessibilityAndSettings(this);
                   KeepAliveService.startGuard(this);
                   hideSystemUI();
 
