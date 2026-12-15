@@ -944,21 +944,16 @@ jobs:
               }
 
               private void setSelfHomeAndBootEnabled(boolean enable) {
+                  int state = enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
                   try {
-                      PackageManager pm = getPackageManager();
-                      int state = enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                      pm.setComponentEnabledSetting(new ComponentName(this, HomeLauncherAlias.class.getName()), state, PackageManager.DONT_KILL_APP);
-                  } catch (Exception ignored) {
-                      try {
-                          PackageManager pm = getPackageManager();
-                          int state = enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                          pm.setComponentEnabledSetting(new ComponentName(getPackageName(), getPackageName() + ".HomeLauncherAlias"), state, PackageManager.DONT_KILL_APP);
-                      } catch (Exception ignored2) {}
-                  }
+                      getPackageManager().setComponentEnabledSetting(
+                              new ComponentName(getPackageName(), getPackageName() + ".HomeLauncherAlias"),
+                              state, PackageManager.DONT_KILL_APP);
+                  } catch (Exception ignored) {}
                   try {
-                      PackageManager pm = getPackageManager();
-                      int state = enable ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-                      pm.setComponentEnabledSetting(new ComponentName(this, BootReceiver.class), state, PackageManager.DONT_KILL_APP);
+                      getPackageManager().setComponentEnabledSetting(
+                              new ComponentName(this, BootReceiver.class),
+                              state, PackageManager.DONT_KILL_APP);
                   } catch (Exception ignored) {}
               }
 
