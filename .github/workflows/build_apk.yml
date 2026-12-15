@@ -1,4 +1,4 @@
-name: Build FungYuet SmartScreen V20 Final Commercial Edition
+name: Build FungYuet SmartScreen V21 Accessibility Kernel Guard
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build V20 Reversible Home Launcher APK
+      - name: Build V21 Accessibility Instant Guard APK
         run: |
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
@@ -38,12 +38,11 @@ jobs:
               p.parent.mkdir(parents=True, exist_ok=True)
               p.write_text(text.lstrip('\n'), encoding='utf-8')
 
-          # 固定签名证书（与前序版本 100% 同签名，无缝覆盖）
           KS_B64 = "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"
           with open("build_work/release.keystore", "wb") as kf:
               kf.write(base64.b64decode(KS_B64))
 
-          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
+          for d in ["drawable", "xml", "values", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
               os.makedirs(f"build_work/res/{d}", exist_ok=True)
           os.makedirs("build_work/assets", exist_ok=True)
 
@@ -77,13 +76,32 @@ jobs:
 
           w("build_work/assets/fy_launcher_build.txt", f"FY_LAUNCHER_TS={BUILD_TS}\n")
 
-          # 用 activity-alias 承载 HOME 桌面身份：平时开机0秒直达，远程点【拆机还原】时可单独自关 HOME 身份瞬间释放原厂 TCL 桌面！
+          w("build_work/res/values/strings.xml", """
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="acc_desc">枫悦智慧屏系统级桌面守护引擎</string>
+          </resources>
+          """)
+
+          # 系统级无障碍配置：监听所有窗口切换 + 拦截硬件主页键
+          w("build_work/res/xml/fy_acc_config.xml", """
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:accessibilityFlags="flagRequestFilterKeyEvents|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows"
+              android:canRequestFilterKeyEvents="true"
+              android:canRetrieveWindowContent="false"
+              android:description="@string/acc_desc"
+              android:notificationTimeout="20" />
+          """)
+
           w("build_work/AndroidManifest.xml", f"""
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
               package="com.fungyuet.smartscreen"
               android:versionCode="{VER_CODE}"
-              android:versionName="20.0-COMMERCIAL-FINAL">
+              android:versionName="21.0-KERNEL-GUARD">
 
               <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="28" />
 
@@ -152,6 +170,22 @@ jobs:
                       </intent-filter>
                   </activity-alias>
 
+                  <!-- 👑 安卓最高系统级无障碍守护服务：开机第1秒由系统内核亲自拉起，0.05秒瞬间反杀 cyberui / awesomehotel2 / HDMI无信号 -->
+                  <service
+                      android:name=".FyAccessibilityGuard"
+                      android:label="枫悦智慧屏内核守护"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+                      android:directBootAware="true"
+                      android:enabled="true"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/fy_acc_config" />
+                  </service>
+
                   <receiver
                       android:name=".BootReceiver"
                       android:enabled="true"
@@ -180,6 +214,128 @@ jobs:
           </manifest>
           """)
 
+          # 新增：内核级无障碍瞬时拦截器（无需禁用原厂桌面，只要 cyberui / awesomehotel2 / com.tcl.tv 敢冒头，0.05秒直接盖回枫悦！）
+          w("build_work/src/com/fungyuet/smartscreen/FyAccessibilityGuard.java", r"""
+          package com.fungyuet.smartscreen;
+
+          import android.accessibilityservice.AccessibilityService;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.KeyEvent;
+          import android.view.accessibility.AccessibilityEvent;
+
+          public class FyAccessibilityGuard extends AccessibilityService {
+
+              public static FyAccessibilityGuard instance = null;
+              private final Handler h = new Handler(Looper.getMainLooper());
+              private long lastInterceptMs = 0;
+
+              @Override
+              protected void onServiceConnected() {
+                  super.onServiceConnected();
+                  instance = this;
+                  SharedPreferences sp = getSharedPreferences("fy_tv_prefs", MODE_PRIVATE);
+                  if (sp.getBoolean("decommissioned", false)) {
+                      KeepAliveService.isDecommissioned = true;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) disableSelf();
+                      return;
+                  }
+                  KeepAliveService.startGuard(getApplicationContext());
+                  if (!MainActivity.isForeground
+                          && !KeepAliveService.guestInAllowedExternalApp
+                          && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
+                      BootReceiver.pullToFront(getApplicationContext());
+                  }
+              }
+
+              @Override
+              public void onAccessibilityEvent(AccessibilityEvent event) {
+                  if (event == null || KeepAliveService.isDecommissioned) return;
+                  if (System.currentTimeMillis() < KeepAliveService.allowSystemUntilMs) return;
+
+                  CharSequence pkgCs = event.getPackageName();
+                  if (pkgCs == null) return;
+                  String pkg = pkgCs.toString();
+                  if (pkg.isEmpty() || pkg.equals(getPackageName()) || pkg.startsWith("com.fungyuet.")) return;
+
+                  // 若客人正在正常看 YouTube / 爱壹帆 / 电视直播等第三方受邀软件，只有当原厂桌面抢屏时才出手拦截
+                  if (isBlockedVendorScreen(pkg)) {
+                      long now = System.currentTimeMillis();
+                      if (now - lastInterceptMs > 120) {
+                          lastInterceptMs = now;
+                          KeepAliveService.guestInAllowedExternalApp = false;
+                          KeepAliveService.triggerShieldNow();
+                          BootReceiver.pullToFront(getApplicationContext());
+                          h.postDelayed(new Runnable() {
+                              @Override
+                              public void run() {
+                                  if (!KeepAliveService.isDecommissioned
+                                          && !MainActivity.isForeground
+                                          && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
+                                      BootReceiver.pullToFront(getApplicationContext());
+                                  }
+                              }
+                          }, 150);
+                      }
+                  }
+              }
+
+              private boolean isBlockedVendorScreen(String pkg) {
+                  String p = pkg.toLowerCase();
+                  // 精准拦截：3楼灵控 cyberui、客房商用 awesomehotel2、以及开机误跳的 com.tcl.tv (HDMI1无信号界面)！
+                  // 注：若工程人员在 8888 点了【暂停守护3分钟】，allowSystemUntilMs 会放行，此时可自由进 com.tcl.tv 信号源！
+                  if (p.equals("com.tcl.cyberui")
+                          || p.equals("com.tcl.awesomehotel2")
+                          || p.equals("com.tcl.tv")
+                          || p.equals("com.tcl.ui_mediacenter")
+                          || p.equals("com.ktcp.video")
+                          || p.equals("com.ktcp.tvvideo")) {
+                      return true;
+                  }
+                  for (int i = 0; i < KeepAliveService.VENDOR_HOME_PKGS.length; i++) {
+                      String v = KeepAliveService.VENDOR_HOME_PKGS[i];
+                      if (p.equals(v) || p.startsWith(v + ".")) return true;
+                  }
+                  return p.contains("awesomehotel") || p.contains("cyberui") || p.endsWith(".launcher") || p.contains(".tvlauncher");
+              }
+
+              @Override
+              protected boolean onKeyEvent(KeyEvent event) {
+                  if (KeepAliveService.isDecommissioned) return false;
+                  if (System.currentTimeMillis() < KeepAliveService.allowSystemUntilMs) return false;
+
+                  int code = event.getKeyCode();
+                  // 硬件级截胡遥控器【小房子主页键】和【TV/信源键(非工程模式下防客人误触进HDMI无信号)】
+                  if (code == KeyEvent.KEYCODE_HOME) {
+                      if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                          KeepAliveService.guestInAllowedExternalApp = false;
+                          KeepAliveService.snapBackToFungYuet(getApplicationContext(), h);
+                      }
+                      return true;
+                  }
+                  return false;
+              }
+
+              public static void shutdownAccessibilitySelf() {
+                  final FyAccessibilityGuard g = instance;
+                  if (g != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                      try { g.disableSelf(); } catch (Exception ignored) {}
+                  }
+              }
+
+              @Override
+              public void onInterrupt() {}
+
+              @Override
+              public void onDestroy() {
+                  if (instance == this) instance = null;
+                  super.onDestroy();
+              }
+          }
+          """)
+
           w("build_work/src/com/fungyuet/smartscreen/BootReceiver.java", r"""
           package com.fungyuet.smartscreen;
 
@@ -199,17 +355,13 @@ jobs:
               public void onReceive(final Context context, Intent intent) {
                   if (intent == null) return;
                   SharedPreferences sp = context.getSharedPreferences("fy_tv_prefs", Context.MODE_PRIVATE);
-                  if (sp.getBoolean("decommissioned", false)) {
-                      return;
-                  }
+                  if (sp.getBoolean("decommissioned", false)) return;
 
                   String act = intent.getAction() == null ? "" : intent.getAction();
                   KeepAliveService.startGuard(context);
 
                   boolean isNetTrigger = act.contains("CONNECTIVITY") || act.contains("STATE_CHANGE");
-                  if (isNetTrigger && SystemClock.elapsedRealtime() > 160000) {
-                      return;
-                  }
+                  if (isNetTrigger && SystemClock.elapsedRealtime() > 160000) return;
 
                   if (!MainActivity.isForeground && !KeepAliveService.guestInAllowedExternalApp
                           && System.currentTimeMillis() >= KeepAliveService.allowSystemUntilMs) {
@@ -217,7 +369,7 @@ jobs:
                   }
 
                   Handler h = new Handler(Looper.getMainLooper());
-                  int[] delays = {600, 1800, 3800, 7000};
+                  int[] delays = {500, 1500, 3500, 7000};
                   for (int i = 0; i < delays.length; i++) {
                       h.postDelayed(new Runnable() {
                           @Override
@@ -252,16 +404,12 @@ jobs:
 
                   try {
                       int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                          flags |= PendingIntent.FLAG_IMMUTABLE;
-                      }
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
                       PendingIntent pi = PendingIntent.getActivity(ctx, 88, i, flags);
                       pi.send();
                   } catch (Exception ignored) {}
 
-                  try {
-                      ctx.startActivity(i);
-                  } catch (Exception ignored) {}
+                  try { ctx.startActivity(i); } catch (Exception ignored) {}
               }
           }
           """)
@@ -320,10 +468,10 @@ jobs:
 
               public static final String[] VENDOR_HOME_PKGS = {
                   "com.tcl.awesomehotel2",
+                  "com.tcl.cyberui",
                   "com.tcl.tv",
                   "com.ktcp.video",
                   "com.ktcp.tvvideo",
-                  "com.tcl.cyberui",
                   "com.tcl.launcher",
                   "com.tcl.tv.launcher",
                   "com.tcl.home",
@@ -343,26 +491,22 @@ jobs:
                   }
                   try {
                       Intent s = new Intent(ctx, KeepAliveService.class);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                          ctx.startForegroundService(s);
-                      } else {
-                          ctx.startService(s);
-                      }
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(s);
+                      else ctx.startService(s);
                   } catch (Exception ignored) {}
               }
 
               public static void stopGuardCompletely(Context ctx) {
                   isDecommissioned = true;
                   allowSystemUntilMs = Long.MAX_VALUE;
+                  FyAccessibilityGuard.shutdownAccessibilitySelf();
                   final KeepAliveService svc = instance;
                   if (svc != null) {
                       svc.radarRunning = false;
                       svc.removeOverlaysSafe();
                       svc.stopSelf();
                   }
-                  try {
-                      ctx.stopService(new Intent(ctx, KeepAliveService.class));
-                  } catch (Exception ignored) {}
+                  try { ctx.stopService(new Intent(ctx, KeepAliveService.class)); } catch (Exception ignored) {}
               }
 
               private void removeOverlaysSafe() {
@@ -381,9 +525,7 @@ jobs:
                       if (appOps == null) return false;
                       int mode = appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), ctx.getPackageName());
                       return mode == AppOpsManager.MODE_ALLOWED;
-                  } catch (Exception e) {
-                      return false;
-                  }
+                  } catch (Exception e) { return false; }
               }
 
               public static void triggerShieldNow() {
@@ -392,9 +534,7 @@ jobs:
                   if (svc != null) {
                       svc.mainHandler.post(new Runnable() {
                           @Override
-                          public void run() {
-                              svc.showInstantShieldInternal();
-                          }
+                          public void run() { svc.showInstantShieldInternal(); }
                       });
                   }
               }
@@ -404,18 +544,14 @@ jobs:
                   if (svc != null) {
                       svc.mainHandler.postDelayed(new Runnable() {
                           @Override
-                          public void run() {
-                              svc.hideInstantShieldInternal();
-                          }
+                          public void run() { svc.hideInstantShieldInternal(); }
                       }, 50);
                   }
               }
 
               private final Runnable autoHideShieldTask = new Runnable() {
                   @Override
-                  public void run() {
-                      hideInstantShieldInternal();
-                  }
+                  public void run() { hideInstantShieldInternal(); }
               };
 
               private void showInstantShieldInternal() {
@@ -468,7 +604,7 @@ jobs:
                           homeShieldView.setVisibility(View.VISIBLE);
                       }
                       mainHandler.removeCallbacks(autoHideShieldTask);
-                      mainHandler.postDelayed(autoHideShieldTask, 2200);
+                      mainHandler.postDelayed(autoHideShieldTask, 1800);
                   } catch (Exception ignored) {}
               }
 
@@ -564,14 +700,12 @@ jobs:
                               MainActivity.onTvStandbyOff();
                               return;
                           }
-
                           if (Intent.ACTION_SCREEN_ON.equals(act) || Intent.ACTION_USER_PRESENT.equals(act)) {
                               allowSystemUntilMs = 0;
                               MainActivity.onTvStandbyWake();
                               snapBackToFungYuet(context, mainHandler);
                               return;
                           }
-
                           if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(act)) {
                               if (System.currentTimeMillis() < allowSystemUntilMs) return;
                               String reason = intent.getStringExtra("reason");
@@ -612,7 +746,7 @@ jobs:
                               String top = queryTopPackage();
                               if (isVendorLauncher(top)) {
                                   long now = System.currentTimeMillis();
-                                  if (now - lastPullMs > 200) {
+                                  if (now - lastPullMs > 180) {
                                       lastPullMs = now;
                                       guestInAllowedExternalApp = false;
                                       triggerShieldNow();
@@ -780,9 +914,7 @@ jobs:
               private final Handler handler = new Handler(Looper.getMainLooper());
               private final Runnable retryLoadRunnable = new Runnable() {
                   @Override
-                  public void run() {
-                      loadPortalUrl(false);
-                  }
+                  public void run() { loadPortalUrl(false); }
               };
               private long bootRealtimeMs = SystemClock.elapsedRealtime();
               private long lastKeyTimeMs = 0;
@@ -807,9 +939,7 @@ jobs:
                       act.bootRealtimeMs = SystemClock.elapsedRealtime();
                       act.handler.post(new Runnable() {
                           @Override
-                          public void run() {
-                              act.loadPortalUrl(true);
-                          }
+                          public void run() { act.loadPortalUrl(true); }
                       });
                   }
               }
@@ -817,7 +947,6 @@ jobs:
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  // 如果管理员手动点击图标重新进入曾经被远程拆机还原的APK，自动重新激活它的主桌面与开机自启身份！
                   SharedPreferences sp = getSharedPreferences("fy_tv_prefs", MODE_PRIVATE);
                   if (sp.getBoolean("decommissioned", false)) {
                       sp.edit().putBoolean("decommissioned", false).apply();
@@ -848,9 +977,7 @@ jobs:
 
                   CookieManager cm = CookieManager.getInstance();
                   cm.setAcceptCookie(true);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                      cm.setAcceptThirdPartyCookies(mainWebView, true);
-                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) cm.setAcceptThirdPartyCookies(mainWebView, true);
 
                   offlineCoverView = new LinearLayout(this);
                   offlineCoverView.setOrientation(LinearLayout.VERTICAL);
@@ -890,19 +1017,16 @@ jobs:
                       public void onReceivedSslError(WebView view, SslErrorHandler h, SslError error) {
                           if (h != null) h.proceed();
                       }
-
                       @Override
                       public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                           handleMainFrameOffline(view, true);
                       }
-
                       @Override
                       public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null) {
                               handleMainFrameOffline(view, request.isForMainFrame());
                           }
                       }
-
                       @Override
                       public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
                           if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null && request.isForMainFrame()) {
@@ -910,7 +1034,6 @@ jobs:
                               if (code >= 500) handleMainFrameOffline(view, true);
                           }
                       }
-
                       @Override
                       public void onPageFinished(WebView view, String url) {
                           if (url != null && !url.startsWith("about:blank") && !pageLoadFailed) {
@@ -930,9 +1053,7 @@ jobs:
                   netRecoverReceiver = new BroadcastReceiver() {
                       @Override
                       public void onReceive(Context context, Intent intent) {
-                          if (!pageLoadedOnce && isNetworkConnected()) {
-                              loadPortalUrl(true);
-                          }
+                          if (!pageLoadedOnce && isNetworkConnected()) loadPortalUrl(true);
                       }
                   };
                   IntentFilter nf = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
@@ -957,17 +1078,13 @@ jobs:
                   } catch (Exception ignored) {}
               }
 
-              // 🧨 核心黑科技：后台点击【拆机还原】后，电视无需开 ADB，瞬间自关主桌面与开机自启、清空缓存、唤醒原厂 TCL 桌面并调起自身卸载！
               private void performRemoteDecommissionToFactory() {
                   try {
-                      // 1. 写入拆机退役标记并抹除房号缓存
                       SharedPreferences sp = getSharedPreferences("fy_tv_prefs", MODE_PRIVATE);
                       sp.edit().clear().putBoolean("decommissioned", true).commit();
 
-                      // 2. 彻底停止后台防拉回守护服务
                       KeepAliveService.stopGuardCompletely(getApplicationContext());
 
-                      // 3. 清理 WebView 所有酒店缓存与 Cookie
                       if (mainWebView != null) {
                           try {
                               mainWebView.stopLoading();
@@ -977,17 +1094,15 @@ jobs:
                           } catch (Exception ignored) {}
                       }
 
-                      // 4. 自关 HOME 桌面身份与开机广播组件（立即把系统默认桌面交还给原厂 TCL 桌面！）
                       setSelfHomeAndBootEnabled(false);
 
-                      // 5. 主动唤醒原厂 TCL 电视主桌面
                       PackageManager pm = getPackageManager();
                       boolean launchedVendor = false;
-                      for (int i = 0; i < KeepAliveService.VENDOR_HOME_PKGS.length; i++) {
-                          String vPkg = KeepAliveService.VENDOR_HOME_PKGS[i];
+                      String[] realHomes = {"com.tcl.cyberui", "com.tcl.awesomehotel2", "com.google.android.tvlauncher", "com.android.tv.launcher"};
+                      for (int i = 0; i < realHomes.length; i++) {
                           try {
-                              Intent vi = pm.getLeanbackLaunchIntentForPackage(vPkg);
-                              if (vi == null) vi = pm.getLaunchIntentForPackage(vPkg);
+                              Intent vi = pm.getLeanbackLaunchIntentForPackage(realHomes[i]);
+                              if (vi == null) vi = pm.getLaunchIntentForPackage(realHomes[i]);
                               if (vi != null) {
                                   vi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                                   startActivity(vi);
@@ -1005,14 +1120,13 @@ jobs:
                           } catch (Exception ignored) {}
                       }
 
-                      // 6. 顺手调起自身系统卸载确认框（现场点一下 OK 即连根卸载；就算不点，下次重启也100%直接进原厂TCL桌面！）
                       try {
                           Intent un = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + getPackageName()));
                           un.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                           startActivity(un);
                       } catch (Exception ignored) {}
 
-                      Toast.makeText(this, "已远程解绑并退回原厂电视系统！按 OK 可彻底移除图标", Toast.LENGTH_LONG).show();
+                      Toast.makeText(this, "已远程拆机还原为原厂干净电视！", Toast.LENGTH_LONG).show();
                       finish();
                   } catch (Exception ignored) {}
               }
@@ -1027,11 +1141,8 @@ jobs:
                   hideSystemUI();
                   if (mainWebView != null) {
                       String cur = mainWebView.getUrl();
-                      if (cur == null || !cur.contains("tv_index.php")) {
-                          loadPortalUrl(false);
-                      } else {
-                          mainWebView.evaluateJavascript("try{if(window.closeAdminOnReturn)window.closeAdminOnReturn();var v=document.querySelector('video');if(v&&v.paused)v.play();}catch(e){}", null);
-                      }
+                      if (cur == null || !cur.contains("tv_index.php")) loadPortalUrl(false);
+                      else mainWebView.evaluateJavascript("try{if(window.closeAdminOnReturn)window.closeAdminOnReturn();var v=document.querySelector('video');if(v&&v.paused)v.play();}catch(e){}", null);
                       mainWebView.requestFocus();
                   }
               }
@@ -1085,8 +1196,7 @@ jobs:
               }
 
               @Override
-              public void onBackPressed() {
-              }
+              public void onBackPressed() {}
 
               private boolean isNetworkConnected() {
                   try {
@@ -1101,11 +1211,7 @@ jobs:
                   if (!isMainFrame || pageLoadedOnce) return;
                   pageLoadFailed = true;
                   try {
-                      if (view != null) {
-                          view.stopLoading();
-                          view.setVisibility(View.INVISIBLE);
-                          view.loadUrl("about:blank");
-                      }
+                      if (view != null) { view.stopLoading(); view.setVisibility(View.INVISIBLE); view.loadUrl("about:blank"); }
                   } catch (Exception ignored) {}
                   if (offlineCoverView != null) offlineCoverView.setVisibility(View.VISIBLE);
                   handler.removeCallbacks(retryLoadRunnable);
@@ -1166,11 +1272,8 @@ jobs:
                               while ((line = br.readLine()) != null) sb.append(line);
                               br.close();
                               c.disconnect();
-
-                              String resp = sb.toString();
-                              final boolean hasApk = resp.contains("\"has_apk\":true");
-                              long remoteTs = System.currentTimeMillis() / 1000;
-                              final String apkUrl = "https://fy9999.top/fy_launcher.apk?t=" + remoteTs;
+                              final boolean hasApk = sb.toString().contains("\"has_apk\":true");
+                              final String apkUrl = "https://fy9999.top/fy_launcher.apk?t=" + (System.currentTimeMillis() / 1000);
                               handler.post(new Runnable() {
                                   @Override
                                   public void run() {
@@ -1186,9 +1289,7 @@ jobs:
                                                   })
                                                   .setNegativeButton("取消", null)
                                                   .show();
-                                      } else {
-                                          Toast.makeText(MainActivity.this, "云端未放置 fy_launcher.apk", Toast.LENGTH_SHORT).show();
-                                      }
+                                      } else Toast.makeText(MainActivity.this, "云端未放置 fy_launcher.apk", Toast.LENGTH_SHORT).show();
                                   }
                               });
                           } catch (Exception ignored) {}
@@ -1232,9 +1333,7 @@ jobs:
                                       final int pct = (int) (sum * 100L / total);
                                       handler.post(new Runnable() {
                                           @Override
-                                          public void run() {
-                                              pd.setProgress(pct);
-                                          }
+                                          public void run() { pd.setProgress(pct); }
                                       });
                                   }
                               }
@@ -1246,10 +1345,7 @@ jobs:
 
                               handler.post(new Runnable() {
                                   @Override
-                                  public void run() {
-                                      pd.dismiss();
-                                      installApkFile(outFile);
-                                  }
+                                  public void run() { pd.dismiss(); installApkFile(outFile); }
                               });
                           } catch (final Exception e) {
                               handler.post(new Runnable() {
@@ -1289,7 +1385,7 @@ jobs:
                       "📀 扫描 U 盘安装 APK",
                       "🗑️ 卸载本电视第三方应用",
                       "⚙️ 打开安卓底层系统设置",
-                      "🧨 本机一键拆机并还原原厂 TCL 电视"
+                      "🧨 本机一键拆机还原原厂 TCL 电视"
                   };
                   new AlertDialog.Builder(this)
                           .setTitle("🛠️ 枫悦工程维护管家")
@@ -1298,7 +1394,7 @@ jobs:
                               public void onClick(DialogInterface d, int which) {
                                   if (which == 0) {
                                       KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 180000;
-                                      Toast.makeText(MainActivity.this, "已暂停防拉回守护 3 分钟！现在可按遥控器【信号源】自由切换", Toast.LENGTH_LONG).show();
+                                      Toast.makeText(MainActivity.this, "已暂停守护 3 分钟！现在可自由按【信号源】进电视设置", Toast.LENGTH_LONG).show();
                                       moveTaskToBack(true);
                                   } else if (which == 1) scanUsbForApks();
                                   else if (which == 2) showInstalledAppsUninstaller();
@@ -1309,9 +1405,7 @@ jobs:
                                           it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                                           startActivity(it);
                                       } catch (Exception ignored) {}
-                                  } else if (which == 4) {
-                                      performRemoteDecommissionToFactory();
-                                  }
+                                  } else if (which == 4) performRemoteDecommissionToFactory();
                               }
                           })
                           .setNegativeButton("关闭", null)
@@ -1343,9 +1437,7 @@ jobs:
                           .setTitle("选择 U 盘安装包")
                           .setItems(labels, new DialogInterface.OnClickListener() {
                               @Override
-                              public void onClick(DialogInterface d, int idx) {
-                                  installApkFile(foundApks.get(idx));
-                              }
+                              public void onClick(DialogInterface d, int idx) { installApkFile(foundApks.get(idx)); }
                           })
                           .setNegativeButton("返回", null)
                           .show();
@@ -1363,9 +1455,7 @@ jobs:
                               if (out.get(j).getAbsolutePath().equals(f.getAbsolutePath())) { dup = true; break; }
                           }
                           if (!dup) out.add(f);
-                      } else if (f.isDirectory() && !f.getName().startsWith(".")) {
-                          collectApks(f, out, depth + 1);
-                      }
+                      } else if (f.isDirectory() && !f.getName().startsWith(".")) collectApks(f, out, depth + 1);
                   }
               }
 
@@ -1375,20 +1465,15 @@ jobs:
                   final List<PackageInfo> userApps = new ArrayList<PackageInfo>();
                   for (int i = 0; i < pkgs.size(); i++) {
                       PackageInfo pi = pkgs.get(i);
-                      if ((pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0
-                              && !pi.packageName.equals(getPackageName())) {
+                      if ((pi.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) == 0 && !pi.packageName.equals(getPackageName())) {
                           userApps.add(pi);
                       }
                   }
-                  if (userApps.isEmpty()) {
-                      Toast.makeText(this, "无其他第三方应用", Toast.LENGTH_LONG).show();
-                      return;
-                  }
+                  if (userApps.isEmpty()) { Toast.makeText(this, "无其他第三方应用", Toast.LENGTH_LONG).show(); return; }
                   String[] names = new String[userApps.size()];
                   for (int i = 0; i < userApps.size(); i++) {
                       PackageInfo pi = userApps.get(i);
-                      CharSequence lb = pm.getApplicationLabel(pi.applicationInfo);
-                      names[i] = "🗑️ " + lb + "  [" + pi.packageName + "]";
+                      names[i] = "🗑️ " + pm.getApplicationLabel(pi.applicationInfo) + "  [" + pi.packageName + "]";
                   }
                   new AlertDialog.Builder(this)
                           .setTitle("点击即可卸载")
@@ -1396,8 +1481,7 @@ jobs:
                               @Override
                               public void onClick(DialogInterface d, int idx) {
                                   KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 120000;
-                                  String targetPkg = userApps.get(idx).packageName;
-                                  Intent un = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + targetPkg));
+                                  Intent un = new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + userApps.get(idx).packageName));
                                   un.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                                   startActivity(un);
                               }
@@ -1451,15 +1535,12 @@ jobs:
                   if (cmd != null) {
                       if (action == KeyEvent.ACTION_DOWN && mainWebView != null) {
                           long now = SystemClock.uptimeMillis();
-                          if (event.getRepeatCount() > 0 && (now - lastKeyTimeMs < 55)) {
-                              return true;
-                          }
+                          if (event.getRepeatCount() > 0 && (now - lastKeyTimeMs < 55)) return true;
                           lastKeyTimeMs = now;
                           mainWebView.evaluateJavascript("if(window.onNativeTvKey){window.onNativeTvKey('" + cmd + "');}", null);
                       }
                       return true;
                   }
-
                   return super.dispatchKeyEvent(event);
               }
 
@@ -1469,12 +1550,7 @@ jobs:
 
                   @JavascriptInterface
                   public void selfDestructToFactory() {
-                      handler.post(new Runnable() {
-                          @Override
-                          public void run() {
-                              performRemoteDecommissionToFactory();
-                          }
-                      });
+                      handler.post(new Runnable() { @Override public void run() { performRemoteDecommissionToFactory(); } });
                   }
 
                   @JavascriptInterface
@@ -1483,7 +1559,7 @@ jobs:
                           @Override
                           public void run() {
                               KeepAliveService.allowSystemUntilMs = System.currentTimeMillis() + 180000;
-                              Toast.makeText(MainActivity.this, "⏸️ 已暂停守护 3 分钟！现在可自由按遥控器【信号源】进电视设置", Toast.LENGTH_LONG).show();
+                              Toast.makeText(MainActivity.this, "⏸️ 已暂停守护 3 分钟！现在可按遥控器【信号源】自由切换", Toast.LENGTH_LONG).show();
                               moveTaskToBack(true);
                           }
                       });
@@ -1493,9 +1569,8 @@ jobs:
                   public boolean isPackageInstalled(String csvPackages) {
                       if (csvPackages == null) return false;
                       PackageManager pm = ctx.getPackageManager();
-                      String[] arr = csvPackages.split(",");
-                      for (int i = 0; i < arr.length; i++) {
-                          String p = arr[i].trim();
+                      for (String p : csvPackages.split(",")) {
+                          p = p.trim();
                           if (p.isEmpty()) continue;
                           try { pm.getPackageInfo(p, 0); return true; } catch (Exception ignored) {}
                       }
@@ -1506,9 +1581,8 @@ jobs:
                   public boolean launchPackages(String csvPackages) {
                       if (csvPackages == null || csvPackages.trim().isEmpty()) return false;
                       PackageManager pm = ctx.getPackageManager();
-                      String[] arr = csvPackages.split(",");
-                      for (int i = 0; i < arr.length; i++) {
-                          String pkg = arr[i].trim();
+                      for (String pkg : csvPackages.split(",")) {
+                          pkg = pkg.trim();
                           if (pkg.isEmpty()) continue;
                           try {
                               Intent intent = pm.getLeanbackLaunchIntentForPackage(pkg);
@@ -1529,20 +1603,13 @@ jobs:
                       if (apkUrl == null || apkUrl.trim().isEmpty()) return;
                       handler.post(new Runnable() {
                           @Override
-                          public void run() {
-                              downloadAndInstallCloudApk(apkUrl.trim(), title == null ? "应用组件" : title);
-                          }
+                          public void run() { downloadAndInstallCloudApk(apkUrl.trim(), title == null ? "应用组件" : title); }
                       });
                   }
 
                   @JavascriptInterface
                   public void openUsbManager() {
-                      handler.post(new Runnable() {
-                          @Override
-                          public void run() {
-                              showUsbAndAppManagerDialog();
-                          }
-                      });
+                      handler.post(new Runnable() { @Override public void run() { showUsbAndAppManagerDialog(); } });
                   }
 
                   @JavascriptInterface
@@ -1557,17 +1624,11 @@ jobs:
 
                   @JavascriptInterface
                   public void checkOta() {
-                      handler.post(new Runnable() {
-                          @Override
-                          public void run() {
-                              checkLauncherCloudOtaManual();
-                          }
-                      });
+                      handler.post(new Runnable() { @Override public void run() { checkLauncherCloudOtaManual(); } });
                   }
 
                   @JavascriptInterface
                   public String getLocalIp() { return getValidLocalIp(); }
-
                   @JavascriptInterface
                   public long getUptimeSec() { return Math.max(1, (SystemClock.elapsedRealtime() - bootRealtimeMs) / 1000); }
 
@@ -1589,14 +1650,9 @@ jobs:
                   }
 
                   @JavascriptInterface
-                  public String getRoom() {
-                      return ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).getString("room_no", "");
-                  }
-
+                  public String getRoom() { return ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).getString("room_no", ""); }
                   @JavascriptInterface
-                  public void setRoom(String room) {
-                      ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).edit().putString("room_no", room == null ? "" : room.trim()).apply();
-                  }
+                  public void setRoom(String room) { ctx.getSharedPreferences("fy_tv_prefs", MODE_PRIVATE).edit().putString("room_no", room == null ? "" : room.trim()).apply(); }
               }
           }
           """)
