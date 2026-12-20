@@ -1,0 +1,1262 @@
+name: Build BOZZ-SOUND Masterpiece KTV TV APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Build Bozz Sound Luxury 4K KTV & Visualizer APK (bozz_sound.apk)
+        run: |
+          set -e
+          rm -rf build_ktv && mkdir -p build_ktv && cd build_ktv
+
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
+            "platforms;android-34" \
+            "build-tools;34.0.0"
+
+          curl -sL https://services.gradle.org/distributions/gradle-8.5-bin.zip -o gradle.zip
+          unzip -q gradle.zip
+          export PATH="$PWD/gradle-8.5/bin:$PATH"
+
+          python3 -m pip install --quiet Pillow
+          python3 - << 'PYEOF'
+          import os, time, base64, pathlib
+          from PIL import Image, ImageDraw
+
+          BUILD_TS = int(time.time())
+          VER_CODE = BUILD_TS // 10
+
+          def w(path, text):
+              p = pathlib.Path(path)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(text.lstrip('\n'), encoding='utf-8')
+
+          # 沿用 BOZZ OS 集团统一永久签名密钥，无缝信任安装
+          KS_B64 = "MIIK2AIBAzCCCoIGCSqGSIb3DQEHAaCCCnMEggpvMIIKazCCBbIGCSqGSIb3DQEHAaCCBaMEggWfMIIFmzCCBZcGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFET77STQhsajLryNKuJNXoXI0Kg0AgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ9iqDt66fCINstbTgRGyv7ASCBNAGV9gQQzA4WGCfduH2GCYNTlXOwUldLGpNk7KxbP5+jyeUR3AOSp77Tvizwm6PcGdaE+cs7h946Mu3Ju4B6zp0snCE91w8SBmi6F7iWq4XGH8AyDIGURWhdGcH0WugXlFUEFCVpi79z1dJeyGLKI95YzuNB6ODGwXxsm0N4NmNiv/VqEMW4s53KF8fhlELtf1jh837XtgzljElBiwY9Aa43qwhYDCWX/IGwZWL/gl/y6Q8ItD169/CGcDv2/B0/bhTGFcG8Wrw9RL8Anruxy+fEpDcEZJzp/p7ga93TYS8ZXB5oRMIBUwu3kZ8Z4ch4PBGq+qQyFNAf4JhPekNEpVC3U6HXzwwq/7sYUOZc8VNv2GTWp9JpfcGOEcNiDtJ1pDF74fnhx3YOONWWrHZDOSYy1TM8LxxdhaJnXDpuxpYpMf+7aYCnlaCNr0BnDdW3MxP2O5LeZJHdn2YWgUISQUJe3tKROYLHKwaxGTG3KEyqA0Rl8TnOUUXkTlqy1Ae7e98MbDE7sL1vsIXwgLLFHCUjrUDiky86uARWvPSquu2y1MuARFjK9le6WzSIOVnpDJi0T4noQnk7aGoZSLNcs0yuKW2vVc6/Ym/WJiha+E3oRyhu+p4Nw2aWl88Mj4BVGxICTlTu+1krH1e0sj16aFmgYHCMnvAbzyNrljrZhEynV1L314BqefRcsgzA1iTc2SY9fSXJQxQAsC9+6oQncJTzFVYvCiOQVJAXcj1aFFuKAUemKFMv0aZ8w/40uBaCzg81j8FZZAfWX7qIJ5dl1Fmiway4IOSmCM7UTy2qAsdJq4xCzzcvzXalSSLCUhjF3HTcAOsZjxVSBUY57HXtb8uKFDv0eaFrxVcVZBiVGe6z8dwNZCh/pVSOfGmPwA7mipb83FcO9xFJTkZkOjc0xgXtM01uINLxdLnaZECl6c8TQ05cfdSg7Q6kkbBlt0Vwj5WBdkGlDDAoRoc5udEUHami7L5Etk/uoTXuzwLOdL0aTs8pieBD39N3t/iinSzxNCh/qjutEvUK1QWB7uiHqCMKUOEYZcrLH+1BLy6eg3JTaDzjGPt8UfoMnX7cvGd3MMD0Tnf1L1Nw54aMNb12FOFrh33x0A7gSONRTmRTROnhxWs6esyz8sRBosatg4uk26LxZHxDPELtukrLwGAMHKASqEcGZrrO+/hCL0XFEqZKk3r5nh8n9ZvVMVGYepr9cPU2CTfMi61CUm/t9mmTO5OInhBEZ5wv8y2t9ZmmeSwLu8lnorIO5y04gGO7ywxCsJAGYhOCCQD9xv/8kffP7PuSQVIcr1PbE7iqzsehy3XpR8zFDFhpXzRfQRp/nGc160T1eckYmNHNTsp0W8OdPRKdstayxqKjyyMnaNMs6dhJI70K0S/bFbTzj+S4e/c2HFggXT8Tr2v/KbpMcY07imG30xbaeet7EK8yraKSFEawQkJN7qLZQvktDFgupVFCoV9rtkz2p/mfJOAwZf1XvlfR0v9wOVZ5exhi1v6KPw2PTN3d4NETkknc+KtYwu3afWgBvEUjEmEjpE9NyEr+xqpd0g1Ii6JgQdT5iQgVPeFEfXdjPCENC/wNesW2i0aDEkUnWk2NR5MLI03AQKcbZMViVSIWgReZW+8GRmU9VkrZDFEMB8GCSqGSIb3DQEJFDESHhAAZgB1AG4AZwB5AHUAZQB0MCEGCSqGSIb3DQEJFTEUBBJUaW1lIDE3OTcxODc2NzAwNzAwggSxBgkqhkiG9w0BBwagggSiMIIEngIBADCCBJcGCSqGSIb3DQEHATBmBgkqhkiG9w0BBQ0wWTA4BgkqhkiG9w0BBQwwKwQU4sRxPM4O+OuM/sy+FqYAsYf8a8wCAicQAgEgMAwGCCqGSIb3DQIJBQAwHQYJYIZIAWUDBAEqBBCIT5V7/bdCxP730TO4LlRwgIIEIKxAqpvNvv+xK+c+L0QKmx7jMCUc/TpkKranTajBS/vw6A3cM4saodTb/KP4bPYhAhczFIqzf6/1CYsFNkmtCai1D2nG+/LJncWtoCOCDyGHREKUGU/9Uf0xDw8JWPNYMNZQSuX/2M3lN0AbRWsBcuGt/BM+HO8CyxkbmVJFVUUSO2+k1MCVE6xzQzB++41C09NLAsQCiaEkTV1/hML4mdKuhpW5zy2otqsZXc/RRRWlOA8HPy8jzEoVV1AwuYDemRO/RDYPGBN+YWiOnq5cen/bsGbV6HQSwKOGwn5xmW0hkGOnAxzDG6mkwBhnK4MQecxA8TflUC3ldj0AWvBbW0LTWvU1PkJQnPO515klecsS7hxXX8VgbuvkHyzxqLIRa3gL1uQdpAAThSVfWRVL+Iy/hPK3dZrzWRgQBMgahqAUrsifLXRrCEH/psT+FkgrGJIykKD1FF8iPI7u2gJa5a+Xd7JuouOtYsZr6DSwsjZxVqqkJV1lMQF4jz/A3mOcdtcRdcLsqhSVIRoqSwMu+0OCeifLyFTCYkTAWR93jCvicPzNXQ9L889DyA+sGAOzHD0/EE+XrC6XdTpM1TZCSwTg/OOn0W8zYUFfI+A2/Dts3bYRVqdlyIMDxXWBLuAVn+Qg2uKgtSIrtrvuysWrnggVmamJH4wysOlioUdSjikbYlKJaqG49y8GRDVjcWRuvxF4YkedAfpNGaafmqf02wBm92FnImTpjKNaIDDZJb5b936PsK4YF7MtYb8YE/RRPmFCTF3mAr1duy9hnLR6LeE/cwOWI3BtCDAVkQstvHsBhV/pPtaJe3qovgOU7IrtW3Uu4bLPAOdugFq/yjs/7QNzzw6YYk6k9RWUEgXn3Y1TFxjlNqRuPtbBpqQTFmF8QECu0qVkZHjnRNZb0H21cI2NmylbzvMl6t3eMqPS3mSl7c40F6kjBX4nFIhCXokw55h3ippSviNcnNpYaaBvAQNfE2UobXcZJ9TfidUkJTZyOHvQ9wScOP0a5vcPY2MHrw7aNK+gZGqkxfXMfoTxbQudUA+O7vc++kaw3JqKJ9oRyN28CNCW6d2TMugOoNs0pULwfE4gNEIQId8raSqZm64uNfoA4FlBTIjZfC8B5Qd650/OIzyqe8QlXLVeevqUpQHLzoRfQDKA+2N2cyf8m2qAqh63uSegPa9t+EU/uwdEVLKq1w7eSoKxBHMkcxgrc+WiH0sXJcfYNx05TJZjrTL7cxm+kBh3HzQtJznU1vkbBnbAdEqAiYIYYzbvS34oAjNCyM0/QYDPh1DbX1lDL994jWq/WL8x9eVI1vN0PfGg5z/5hqYGt3pPfASO1dKVcXezGxHzXdNfY7cVYJl/MIy5GArGmKGf02OaxH3xOsk6N7ARF/x8EPZVvwYf/zvKjTBNMDEwDQYJYIZIAWUDBAIBBQAEINmcTqtRjBB5mG7UZeegqKYj/YDqthx2Y0acidyKSuCmBBTTA/lQ3fmowZTb9leQtoiGc120PAICJxA="
+          os.makedirs("app", exist_ok=True)
+          with open("app/release.keystore", "wb") as kf:
+              kf.write(base64.b64decode(KS_B64))
+
+          # 绘制高定黑香槟鎏金麦克风声波应用图标 & Android TV Banner
+          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
+              os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
+
+          icon = Image.new("RGBA", (512, 512), (16, 13, 10, 255))
+          dr = ImageDraw.Draw(icon)
+          dr.rounded_rectangle([18, 18, 494, 494], radius=110, fill=(22, 18, 14, 255), outline=(229, 195, 132, 255), width=14)
+          bars = [90, 170, 260, 190, 310, 220, 130]
+          for idx, bh in enumerate(bars):
+              cx = 116 + idx * 46
+              dr.rounded_rectangle([cx - 12, 256 - bh // 2, cx + 12, 256 + bh // 2], radius=12, fill=(246, 223, 178, 255))
+
+          for sz, folder in [(72, "mipmap-hdpi"), (96, "mipmap-xhdpi"), (144, "mipmap-xxhdpi"), (192, "mipmap-xxxhdpi")]:
+              icon.resize((sz, sz), Image.LANCZOS).save(f"app/src/main/res/{folder}/ic_launcher.png", "PNG")
+
+          banner = Image.new("RGBA", (320, 180), (16, 13, 10, 255))
+          bdr = ImageDraw.Draw(banner)
+          bdr.rounded_rectangle([3, 3, 316, 176], radius=18, outline=(229, 195, 132, 255), width=3)
+          ic_s = icon.resize((104, 104), Image.LANCZOS)
+          banner.paste(ic_s, (108, 38), ic_s)
+          banner.save("app/src/main/res/drawable/tv_banner.png", "PNG")
+
+          w("settings.gradle", """
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "BozzSoundMasterpiece"
+          include ':app'
+          """)
+
+          w("build.gradle", """
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          """)
+
+          w("gradle.properties", """
+          org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          """)
+
+          w("app/build.gradle", f"""
+          plugins {{
+              id 'com.android.application'
+          }}
+          android {{
+              namespace 'com.fungyuet.bozzsound'
+              compileSdk 34
+
+              defaultConfig {{
+                  applicationId "com.fungyuet.bozzsound"
+                  minSdk 23
+                  targetSdk 28
+                  versionCode {VER_CODE}
+                  versionName "2.0-MASTERPIECE"
+              }}
+              signingConfigs {{
+                  release {{
+                      storeFile file("release.keystore")
+                      storePassword "fungyuet888"
+                      keyAlias "fungyuet"
+                      keyPassword "fungyuet888"
+                  }}
+              }}
+              buildTypes {{
+                  release {{
+                      minifyEnabled false
+                      signingConfig signingConfigs.release
+                  }}
+              }}
+              compileOptions {{
+                  sourceCompatibility JavaVersion.VERSION_1_8
+                  targetCompatibility JavaVersion.VERSION_1_8
+              }}
+          }}
+          dependencies {{
+              implementation 'com.google.zxing:core:3.5.3'
+              implementation 'androidx.core:core:1.9.0'
+              implementation 'androidx.media3:media3-exoplayer:1.2.1'
+              implementation 'androidx.media3:media3-exoplayer-hls:1.2.1'
+              implementation 'androidx.media3:media3-ui:1.2.1'
+          }}
+          """)
+
+          w("app/src/main/AndroidManifest.xml", """
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+              <uses-feature android:name="android.software.leanback" android:required="false" />
+              <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="Bozz Sound KTV"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:banner="@drawable/tv_banner"
+                  android:usesCleartextTraffic="true"
+                  android:requestLegacyExternalStorage="true"
+                  android:hardwareAccelerated="true"
+                  android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:configChanges="orientation|screenSize|keyboardHidden|navigation"
+                      android:exported="true"
+                      android:keepScreenOn="true"
+                      android:launchMode="singleTask"
+                      android:screenOrientation="landscape">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                          <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          """)
+
+          # 1. 本地二维码离线极速生成器（零外网依赖）
+          w("app/src/main/java/com/fungyuet/bozzsound/QrHelper.java", r"""
+          package com.fungyuet.bozzsound;
+
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import com.google.zxing.BarcodeFormat;
+          import com.google.zxing.EncodeHintType;
+          import com.google.zxing.common.BitMatrix;
+          import com.google.zxing.qrcode.QRCodeWriter;
+          import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+          import java.util.EnumMap;
+          import java.util.Map;
+
+          public class QrHelper {
+              public static Bitmap make(String text, int px) {
+                  try {
+                      Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
+                      hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+                      hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+                      hints.put(EncodeHintType.MARGIN, 1);
+                      BitMatrix m = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, px, px, hints);
+                      int w = m.getWidth(), h = m.getHeight();
+                      int[] p = new int[w * h];
+                      for (int y = 0; y < h; y++) {
+                          for (int x = 0; x < w; x++) {
+                              p[y * w + x] = m.get(x, y) ? Color.parseColor("#14100C") : Color.WHITE;
+                          }
+                      }
+                      Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                      b.setPixels(p, 0, w, 0, 0, w, h);
+                      return b;
+                  } catch (Exception e) {
+                      return null;
+                  }
+              }
+          }
+          """)
+
+          # 2. 芯片级 KTV 实时声道剥离 + 真实音频震幅采样处理器
+          w("app/src/main/java/com/fungyuet/bozzsound/KtvVocalAudioProcessor.java", r"""
+          package com.fungyuet.bozzsound;
+
+          import androidx.annotation.NonNull;
+          import androidx.media3.common.C;
+          import androidx.media3.common.audio.AudioProcessor;
+          import androidx.media3.common.audio.BaseAudioProcessor;
+          import androidx.media3.common.util.UnstableApi;
+
+          import java.nio.ByteBuffer;
+
+          @UnstableApi
+          public class KtvVocalAudioProcessor extends BaseAudioProcessor {
+              // 0 = 立体声原唱, 1 = 提取右声道纯伴奏铺满双声道, 2 = 提取左声道伴奏, 3 = 中置人声相位消音(普通MV秒变伴奏!)
+              private volatile int channelMode = 0;
+              private final float[] liveBands = new float[48];
+
+              public void setChannelMode(int mode) {
+                  this.channelMode = mode;
+              }
+
+              public float[] getLiveBands() {
+                  return liveBands;
+              }
+
+              @NonNull
+              @Override
+              public AudioFormat onConfigure(@NonNull AudioFormat inputAudioFormat) throws UnhandledAudioFormatException {
+                  if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
+                      throw new UnhandledAudioFormatException(inputAudioFormat);
+                  }
+                  return inputAudioFormat;
+              }
+
+              @Override
+              public void queueInput(@NonNull ByteBuffer inputBuffer) {
+                  int remaining = inputBuffer.remaining();
+                  if (remaining == 0) return;
+
+                  ByteBuffer out = replaceOutputBuffer(remaining);
+                  int ch = inputAudioFormat.channelCount;
+                  int mode = this.channelMode;
+
+                  if (ch == 2) {
+                      int samplePairs = remaining / 4;
+                      int stride = Math.max(1, samplePairs / 48);
+                      int bandIdx = 0, stepCnt = 0;
+                      long sumAbs = 0;
+
+                      while (inputBuffer.remaining() >= 4) {
+                          short left = inputBuffer.getShort();
+                          short right = inputBuffer.getShort();
+                          short outL = left, outR = right;
+
+                          if (mode == 1) {
+                              outL = right;
+                              outR = right;
+                          } else if (mode == 2) {
+                              outL = left;
+                              outR = left;
+                          } else if (mode == 3) {
+                              // 相位抵消消除居中人声（即便单音轨普通MV也能一键消原唱！）
+                              int diff = (int) left - (int) right;
+                              short clean = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, diff));
+                              outL = clean;
+                              outR = clean;
+                          }
+
+                          out.putShort(outL);
+                          out.putShort(outR);
+
+                          sumAbs += (Math.abs((int) outL) + Math.abs((int) outR)) / 2;
+                          stepCnt++;
+                          if (stepCnt >= stride && bandIdx < 48) {
+                              float norm = Math.min(1.0f, (sumAbs / (float) stepCnt) / 11000.0f);
+                              liveBands[bandIdx] = liveBands[bandIdx] * 0.62f + norm * 0.38f;
+                              bandIdx++;
+                              stepCnt = 0;
+                              sumAbs = 0;
+                          }
+                      }
+                  } else {
+                      out.put(inputBuffer);
+                  }
+                  out.flip();
+              }
+          }
+          """)
+
+          # 3. 艺术馆级 4K 60fps 9款黑金流光动态声波原生渲染画布
+          w("app/src/main/java/com/fungyuet/bozzsound/AcousticWaveView.java", r"""
+          package com.fungyuet.bozzsound;
+
+          import android.content.Context;
+          import android.graphics.Canvas;
+          import android.graphics.Color;
+          import android.graphics.LinearGradient;
+          import android.graphics.Paint;
+          import android.graphics.Path;
+          import android.graphics.RectF;
+          import android.graphics.Shader;
+          import android.view.View;
+
+          public class AcousticWaveView extends View {
+              private int waveStyle = 1;
+              private float phase = 0f;
+              private float[] realBands = null;
+
+              private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Path wavePath = new Path();
+              private final RectF capsuleRect = new RectF();
+              private int lastW = 0, lastH = 0;
+
+              public AcousticWaveView(Context context) {
+                  super(context);
+                  strokePaint.setStyle(Paint.Style.STROKE);
+                  strokePaint.setStrokeCap(Paint.Cap.ROUND);
+                  fillPaint.setStyle(Paint.Style.FILL);
+                  glowPaint.setStyle(Paint.Style.STROKE);
+                  glowPaint.setStrokeCap(Paint.Cap.ROUND);
+              }
+
+              public void setWaveStyle(int style) {
+                  this.waveStyle = Math.max(1, Math.min(9, style));
+              }
+
+              public void bindLiveAudioBands(float[] bands) {
+                  this.realBands = bands;
+              }
+
+              private void ensureShaders(int w, int h) {
+                  if (w == lastW && h == lastH) return;
+                  lastW = w; lastH = h;
+                  LinearGradient luxGrad = new LinearGradient(
+                          w * 0.08f, h * 0.35f, w * 0.92f, h * 0.78f,
+                          new int[]{
+                              Color.parseColor("#38BDF8"),
+                              Color.parseColor("#F6DFB2"),
+                              Color.parseColor("#D4AF37"),
+                              Color.parseColor("#A855F7")
+                          },
+                          new float[]{0f, 0.38f, 0.68f, 1f},
+                          Shader.TileMode.CLAMP
+                  );
+                  strokePaint.setShader(luxGrad);
+                  fillPaint.setShader(luxGrad);
+                  glowPaint.setShader(luxGrad);
+              }
+
+              private float bandAt(int i, int total) {
+                  float live = 0f;
+                  if (realBands != null && realBands.length > 0) {
+                      live = realBands[Math.abs(i) % realBands.length];
+                  }
+                  if (live > 0.035f) {
+                      float env = 1.0f - Math.abs(i - total / 2f) / (total * 0.75f);
+                      return Math.min(1.0f, live * 1.25f * Math.max(0.35f, env));
+                  }
+                  // 空闲迎宾态：优雅呼吸丝绸律动
+                  float env = 1.0f - Math.abs(i - total / 2f) / (total * 0.68f);
+                  float v = (float) (Math.sin(phase * 1.8f + i * 0.32f) * 0.32f
+                          + Math.cos(phase * 1.15f - i * 0.21f) * 0.24f + 0.44f);
+                  return Math.max(0.05f, v * Math.max(0.18f, env));
+              }
+
+              @Override
+              protected void onDraw(Canvas canvas) {
+                  super.onDraw(canvas);
+                  int w = getWidth(), h = getHeight();
+                  if (w <= 0 || h <= 0) return;
+                  ensureShaders(w, h);
+
+                  phase += 0.036f;
+                  float cy = h * 0.63f;
+                  int bars = 48;
+
+                  if (waveStyle == 1 || waveStyle == 6) {
+                      for (int layer = 0; layer < 2; layer++) {
+                          wavePath.reset();
+                          wavePath.moveTo(0, h);
+                          float prevX = 0, prevY = cy;
+                          for (int i = 0; i <= bars; i++) {
+                              float x = (i / (float) bars) * w;
+                              float amp = bandAt(i + layer * 6, bars) * (waveStyle == 6 ? h * 0.22f : h * 0.17f);
+                              float y = cy - amp * (layer == 0 ? 1f : -0.52f);
+                              if (i == 0) wavePath.lineTo(x, y);
+                              else wavePath.quadTo(prevX, prevY, (prevX + x) * 0.5f, (prevY + y) * 0.5f);
+                              prevX = x; prevY = y;
+                          }
+                          wavePath.lineTo(w, prevY);
+                          wavePath.lineTo(w, h);
+                          wavePath.close();
+
+                          fillPaint.setAlpha(layer == 0 ? 75 : 42);
+                          canvas.drawPath(wavePath, fillPaint);
+                          strokePaint.setStrokeWidth(layer == 0 ? 4.5f : 2.5f);
+                          strokePaint.setAlpha(layer == 0 ? 240 : 165);
+                          canvas.drawPath(wavePath, strokePaint);
+                      }
+                  } else if (waveStyle == 2) {
+                      float span = w * 0.78f, sx = w * 0.11f, step = span / bars;
+                      fillPaint.setAlpha(235);
+                      for (int i = 0; i < bars; i++) {
+                          float bh = Math.max(18f, bandAt(i, bars) * h * 0.28f);
+                          float left = sx + i * step;
+                          float bw = step * 0.56f;
+                          capsuleRect.set(left, cy - bh * 0.5f, left + bw, cy + bh * 0.5f);
+                          canvas.drawRoundRect(capsuleRect, bw * 0.5f, bw * 0.5f, fillPaint);
+                      }
+                  } else if (waveStyle == 3 || waveStyle == 5) {
+                      int lines = (waveStyle == 3) ? 5 : 3;
+                      for (int l = 0; l < lines; l++) {
+                          wavePath.reset();
+                          for (int x = 0; x <= w; x += 18) {
+                              float ratio = x / (float) w;
+                              float env = (float) Math.sin(ratio * Math.PI);
+                              float audioBoost = 0.55f + bandAt((int) (ratio * bars), bars) * 0.85f;
+                              float y = cy + (float) Math.sin(x * 0.0075f + phase * (1.4f + l * 0.35f) + l * 0.9f)
+                                      * (h * 0.14f) * env * audioBoost;
+                              if (x == 0) wavePath.moveTo(x, y);
+                              else wavePath.lineTo(x, y);
+                          }
+                          strokePaint.setStrokeWidth(waveStyle == 3 ? (5.0f - l * 0.6f) : 2.6f);
+                          strokePaint.setAlpha(235 - l * 38);
+                          canvas.drawPath(wavePath, strokePaint);
+                      }
+                  } else if (waveStyle == 7) {
+                      int cols = 34;
+                      float sx = w * 0.11f, step = (w * 0.78f) / cols;
+                      fillPaint.setAlpha(225);
+                      for (int i = 0; i < cols; i++) {
+                          int cnt = Math.max(1, Math.round(bandAt(i, cols) * 11f));
+                          for (int b = -cnt; b <= cnt; b++) {
+                              float top = cy + b * 16f;
+                              capsuleRect.set(sx + i * step, top, sx + i * step + step * 0.68f, top + 10f);
+                              canvas.drawRoundRect(capsuleRect, 3f, 3f, fillPaint);
+                          }
+                      }
+                  } else if (waveStyle == 8) {
+                      int cols = 38;
+                      float sx = w * 0.11f, step = (w * 0.78f) / cols;
+                      fillPaint.setAlpha(235);
+                      for (int i = 0; i < cols; i++) {
+                          int cnt = Math.max(1, Math.round(bandAt(i, cols) * 10f));
+                          for (int b = -cnt; b <= cnt; b++) {
+                              canvas.drawCircle(sx + i * step, cy + b * 17f, 4.8f, fillPaint);
+                          }
+                      }
+                  } else {
+                      int cnt = 68;
+                      float sx = w * 0.09f, step = (w * 0.82f) / cnt;
+                      strokePaint.setStrokeWidth(waveStyle == 4 ? 3.2f : 5.5f);
+                      strokePaint.setAlpha(235);
+                      for (int i = 0; i < cnt; i++) {
+                          float amp = Math.max(8f, bandAt(i, cnt) * h * 0.22f);
+                          float x = sx + i * step;
+                          canvas.drawLine(x, cy - amp, x, cy + amp, strokePaint);
+                      }
+                  }
+
+                  postInvalidateOnAnimation();
+              }
+          }
+          """)
+
+          # 4. 主舞台 Activity：ExoPlayer 本地优先秒播引擎 + 双音轨/声道无缝剥离 + U盘/机身曲库自发现 + 1KB静态信箱极速同步
+          w("app/src/main/java/com/fungyuet/bozzsound/MainActivity.java", r"""
+          package com.fungyuet.bozzsound;
+
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.pm.PackageManager;
+          import android.graphics.Bitmap;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.util.TypedValue;
+          import android.view.Gravity;
+          import android.view.KeyEvent;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
+          import android.widget.ImageView;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import android.widget.Toast;
+
+          import androidx.annotation.NonNull;
+          import androidx.media3.common.C;
+          import androidx.media3.common.MediaItem;
+          import androidx.media3.common.PlaybackException;
+          import androidx.media3.common.Player;
+          import androidx.media3.common.TrackSelectionOverride;
+          import androidx.media3.common.Tracks;
+          import androidx.media3.common.util.UnstableApi;
+          import androidx.media3.exoplayer.DefaultRenderersFactory;
+          import androidx.media3.exoplayer.ExoPlayer;
+          import androidx.media3.exoplayer.audio.AudioSink;
+          import androidx.media3.exoplayer.audio.DefaultAudioSink;
+          import androidx.media3.ui.AspectRatioFrameLayout;
+          import androidx.media3.ui.PlayerView;
+
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.io.BufferedReader;
+          import java.io.File;
+          import java.io.InputStreamReader;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.nio.charset.StandardCharsets;
+          import java.util.ArrayList;
+          import java.util.HashMap;
+          import java.util.List;
+          import java.util.Map;
+
+          @UnstableApi
+          public class MainActivity extends Activity {
+
+              private static final String API_BASE = "https://fy9999.top/bozz_sound.php";
+              private static final String BOX_CODE = "sky_bar";
+
+              private final Handler uiHandler = new Handler(Looper.getMainLooper());
+              private ExoPlayer exoPlayer;
+              private KtvVocalAudioProcessor vocalProcessor;
+
+              private FrameLayout rootStage;
+              private PlayerView playerView;
+              private WebView ytWebView;
+              private AcousticWaveView waveView;
+              private LinearLayout centerTitleBox;
+              private TextView tvHeroTitle;
+              private TextView tvHeroSub;
+              private TextView tvNowPlayingPill;
+              private TextView tvVocalNextPill;
+              private TextView tvLocalBadge;
+              private TextView tvCheerOverlay;
+              private LinearLayout qrCardBox;
+
+              private volatile boolean activePolling = false;
+              private int currentQueueId = 0;
+              private int currentWaveStyle = 1;
+              private String currentVocalMode = "orig"; // orig | acc
+              private String localBaseUrl = "http://127.0.0.1:8080/ktv/";
+              private long lastCmdSeq = 0;
+              private long lastBackPressMs = 0;
+
+              // 本地机身 105GB 存储 + USB 3.0 移动盘文件秒查索引表 (文件名小写 -> 绝对路径)
+              private final Map<String, File> localMediaIndex = new HashMap<>();
+
+              private final Runnable pollTask = new Runnable() {
+                  @Override
+                  public void run() {
+                      if (!activePolling) return;
+                      pollStaticMailboxAsync();
+                      uiHandler.postDelayed(this, 1000);
+                  }
+              };
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                          | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                  hideSystemBars();
+
+                  requestStoragePermIfNeeded();
+                  buildMasterpieceStageUi();
+                  initExoHardwareEngine();
+                  scanLocalAndUsbStorageAsync(true);
+              }
+
+              private void hideSystemBars() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                                  | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+              }
+
+              private void requestStoragePermIfNeeded() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                          requestPermissions(new String[]{
+                                  Manifest.permission.READ_EXTERNAL_STORAGE,
+                                  Manifest.permission.WRITE_EXTERNAL_STORAGE
+                          }, 101);
+                      }
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  scanLocalAndUsbStorageAsync(true);
+              }
+
+              private void initExoHardwareEngine() {
+                  vocalProcessor = new KtvVocalAudioProcessor();
+                  waveView.bindLiveAudioBands(vocalProcessor.getLiveBands());
+
+                  DefaultRenderersFactory rf = new DefaultRenderersFactory(this) {
+                      @Override
+                      protected AudioSink buildAudioSink(@NonNull android.content.Context context,
+                                                         boolean enableFloatOutput,
+                                                         boolean enableAudioTrackPlaybackParams) {
+                          return new DefaultAudioSink.Builder(context)
+                                  .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[]{vocalProcessor})
+                                  .build();
+                      }
+                  };
+                  rf.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
+
+                  exoPlayer = new ExoPlayer.Builder(this, rf).build();
+                  playerView.setPlayer(exoPlayer);
+                  playerView.setUseController(false);
+                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+
+                  exoPlayer.addListener(new Player.Listener() {
+                      @Override
+                      public void onPlaybackStateChanged(int state) {
+                          if (state == Player.STATE_ENDED) {
+                              postControlAsync("queue_op", "op=next");
+                          }
+                      }
+
+                      @Override
+                      public void onTracksChanged(@NonNull Tracks tracks) {
+                          applyVocalModeHardware(currentVocalMode);
+                      }
+
+                      @Override
+                      public void onPlayerError(@NonNull PlaybackException error) {
+                          // 若本地尚未拷入该演示视频文件，优雅退回 4K 动态声波伴唱舞台，绝不黑屏报错
+                          playerView.setVisibility(View.GONE);
+                          waveView.setVisibility(View.VISIBLE);
+                          centerTitleBox.setVisibility(View.VISIBLE);
+                      }
+                  });
+              }
+
+              // 自动扫描电视自带 105GB 存储 (/sdcard/BozzKTV, /sdcard/Movies/KTV) 及所有外接 USB 3.0 硬盘，并自动同步目录到云端点歌台！
+              private void scanLocalAndUsbStorageAsync(final boolean autoPushToCloud) {
+                  new Thread(() -> {
+                      try {
+                          File defaultDir = new File(Environment.getExternalStorageDirectory(), "BozzKTV");
+                          if (!defaultDir.exists()) defaultDir.mkdirs();
+                      } catch (Throwable ignored) {}
+
+                      Map<String, File> found = new HashMap<>();
+                      List<String> syncLines = new ArrayList<>();
+
+                      String[] roots = {
+                              new File(Environment.getExternalStorageDirectory(), "BozzKTV").getAbsolutePath(),
+                              new File(Environment.getExternalStorageDirectory(), "KTV").getAbsolutePath(),
+                              new File(Environment.getExternalStorageDirectory(), "Movies/KTV").getAbsolutePath(),
+                              "/mnt/usb", "/mnt/media_rw", "/storage"
+                      };
+                      for (String r : roots) {
+                          File d = new File(r);
+                          if (d.exists() && d.canRead()) {
+                              walkMediaFiles(d, found, syncLines, 0);
+                          }
+                      }
+
+                      synchronized (localMediaIndex) {
+                          localMediaIndex.clear();
+                          localMediaIndex.putAll(found);
+                      }
+
+                      final int totalLocal = found.size();
+                      uiHandler.post(() -> tvLocalBadge.setText("📀 本机高速曲库已就绪: " + totalLocal + " 首 (目录: /sdcard/BozzKTV 或 U盘)"));
+
+                      if (autoPushToCloud && !syncLines.isEmpty()) {
+                          StringBuilder sb = new StringBuilder();
+                          for (int i = 0; i < Math.min(syncLines.size(), 500); i++) {
+                              sb.append(syncLines.get(i)).append("\n");
+                          }
+                          try {
+                              String body = "box=" + URLEncoder.encode(BOX_CODE, "UTF-8")
+                                      + "&sync_only_new=1&lines=" + URLEncoder.encode(sb.toString(), "UTF-8");
+                              postRaw(API_BASE + "?ajax=batch_add_local", body);
+                          } catch (Exception ignored) {}
+                      }
+                  }).start();
+              }
+
+              private void walkMediaFiles(File dir, Map<String, File> map, List<String> lines, int depth) {
+                  if (depth > 3 || map.size() >= 5000) return;
+                  String pathLow = dir.getAbsolutePath().toLowerCase();
+                  if (depth > 0 && (pathLow.contains("/android/data") || pathLow.contains("/android/obb") || pathLow.endsWith("/emulated"))) {
+                      // 允许进 /storage/emulated/0/BozzKTV，跳过系统杂目录
+                      if (!pathLow.contains("bozzktv") && !pathLow.contains("/ktv")) return;
+                  }
+                  File[] list = dir.listFiles();
+                  if (list == null) return;
+                  for (File f : list) {
+                      if (f.isHidden()) continue;
+                      if (f.isDirectory()) {
+                          String dn = f.getName().toLowerCase();
+                          if (depth == 0 || dn.contains("ktv") || dn.contains("bozz") || dn.contains("music") || dn.contains("mv") || depth <= 2) {
+                              walkMediaFiles(f, map, lines, depth + 1);
+                          }
+                      } else {
+                          String fn = f.getName();
+                          String low = fn.toLowerCase();
+                          if (low.endsWith(".mp4") || low.endsWith(".mkv") || low.endsWith(".mpg")
+                                  || low.endsWith(".webm") || low.endsWith(".mp3") || low.endsWith(".flac") || low.endsWith(".wav")) {
+                              if (!map.containsKey(low)) {
+                                  map.put(low, f);
+                                  lines.add(fn);
+                              }
+                          }
+                      }
+                  }
+              }
+
+              private void buildMasterpieceStageUi() {
+                  rootStage = new FrameLayout(this);
+                  rootStage.setBackgroundColor(Color.parseColor("#060504"));
+
+                  // 层 1：ExoPlayer 原生 4K 硬件解码视频层
+                  playerView = new PlayerView(this);
+                  playerView.setBackgroundColor(Color.BLACK);
+                  playerView.setVisibility(View.GONE);
+                  rootStage.addView(playerView, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+                  // 层 2：YouTube 备用流媒体层
+                  ytWebView = new WebView(this);
+                  ytWebView.setBackgroundColor(Color.BLACK);
+                  ytWebView.setVisibility(View.GONE);
+                  WebSettings ws = ytWebView.getSettings();
+                  ws.setJavaScriptEnabled(true);
+                  ws.setDomStorageEnabled(true);
+                  ws.setMediaPlaybackRequiresUserGesture(false);
+                  ytWebView.setWebViewClient(new WebViewClient());
+                  rootStage.addView(ytWebView, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+                  // 层 3：9款 4K 60fps 动态音频声波艺术层
+                  waveView = new AcousticWaveView(this);
+                  rootStage.addView(waveView, new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+
+                  // 层 4：中央曲目/酒店尊享巨幕标题区
+                  centerTitleBox = new LinearLayout(this);
+                  centerTitleBox.setOrientation(LinearLayout.VERTICAL);
+                  centerTitleBox.setGravity(Gravity.CENTER_HORIZONTAL);
+                  FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                  cLp.topMargin = dp(125);
+
+                  tvHeroTitle = new TextView(this);
+                  tvHeroTitle.setText("FUNG YUET SKY BAR");
+                  tvHeroTitle.setTextColor(Color.parseColor("#F6DFB2"));
+                  tvHeroTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
+                  tvHeroTitle.setTypeface(Typeface.SERIF, Typeface.BOLD);
+                  tvHeroTitle.setLetterSpacing(0.12f);
+                  tvHeroTitle.setGravity(Gravity.CENTER);
+                  tvHeroTitle.setShadowLayer(24f, 0f, 8f, Color.BLACK);
+
+                  tvHeroSub = new TextView(this);
+                  tvHeroSub.setText("BOZZ SOUND  ·  MASTERPIECE ACOUSTIC STAGE");
+                  tvHeroSub.setTextColor(Color.parseColor("#D6C3A5"));
+                  tvHeroSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+                  tvHeroSub.setLetterSpacing(0.20f);
+                  tvHeroSub.setPadding(0, dp(10), 0, 0);
+                  tvHeroSub.setGravity(Gravity.CENTER);
+
+                  centerTitleBox.addView(tvHeroTitle);
+                  centerTitleBox.addView(tvHeroSub);
+                  rootStage.addView(centerTitleBox, cLp);
+
+                  // 层 5：顶部左右悬浮黑金毛玻璃状态胶囊
+                  LinearLayout topBar = new LinearLayout(this);
+                  topBar.setOrientation(LinearLayout.HORIZONTAL);
+                  topBar.setGravity(Gravity.CENTER_VERTICAL);
+                  FrameLayout.LayoutParams tbLp = new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                  tbLp.setMargins(dp(34), dp(24), dp(34), 0);
+
+                  tvNowPlayingPill = makeLuxuryPill("BOZZ SOUND  |  ✨ 欢迎莅临枫悦天空吧 · iPad / 手机扫码即刻点歌");
+                  tvVocalNextPill = makeLuxuryPill("🎤 原唱  ·  下一首：等待点歌");
+
+                  LinearLayout.LayoutParams leftW = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+                  LinearLayout leftWrap = new LinearLayout(this);
+                  leftWrap.addView(tvNowPlayingPill);
+                  topBar.addView(leftWrap, leftW);
+                  topBar.addView(tvVocalNextPill);
+                  rootStage.addView(topBar, tbLp);
+
+                  // 层 6：左下角遥控器与本机曲库状态条
+                  tvLocalBadge = new TextView(this);
+                  tvLocalBadge.setText("📀 正在检索本机与 USB 3.0 高速曲库...");
+                  tvLocalBadge.setTextColor(Color.parseColor("#B8A68A"));
+                  tvLocalBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                  tvLocalBadge.setPadding(dp(16), dp(7), dp(16), dp(7));
+                  GradientDrawable hintBg = new GradientDrawable();
+                  hintBg.setColor(Color.parseColor("#B8120E0A"));
+                  hintBg.setCornerRadius(999f);
+                  hintBg.setStroke(1, Color.parseColor("#55E5C384"));
+                  tvLocalBadge.setBackground(hintBg);
+                  FrameLayout.LayoutParams lbLp = new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                  lbLp.gravity = Gravity.BOTTOM | Gravity.START;
+                  lbLp.setMargins(dp(34), 0, 0, dp(26));
+                  rootStage.addView(tvLocalBadge, lbLp);
+
+                  // 层 7：右下角高定鎏金扫码点歌台卡片（按遥控器【下键】可随时隐藏/呼出）
+                  qrCardBox = new LinearLayout(this);
+                  qrCardBox.setOrientation(LinearLayout.VERTICAL);
+                  qrCardBox.setGravity(Gravity.CENTER);
+                  qrCardBox.setPadding(dp(12), dp(12), dp(12), dp(10));
+                  GradientDrawable qrBg = new GradientDrawable();
+                  qrBg.setColor(Color.parseColor("#D914100C"));
+                  qrBg.setCornerRadius(dp(16));
+                  qrBg.setStroke(2, Color.parseColor("#AAEBCA8A"));
+                  qrCardBox.setBackground(qrBg);
+
+                  ImageView ivQr = new ImageView(this);
+                  Bitmap qrBmp = QrHelper.make(API_BASE + "?box=" + BOX_CODE, 240);
+                  if (qrBmp != null) ivQr.setImageBitmap(qrBmp);
+                  qrCardBox.addView(ivQr, new LinearLayout.LayoutParams(dp(98), dp(98)));
+
+                  TextView qrCap = new TextView(this);
+                  qrCap.setText("📱 扫码点歌 / 控台");
+                  qrCap.setTextColor(Color.parseColor("#F6DFB2"));
+                  qrCap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+                  qrCap.setTypeface(Typeface.DEFAULT_BOLD);
+                  qrCap.setPadding(0, dp(6), 0, 0);
+                  qrCardBox.addView(qrCap);
+
+                  FrameLayout.LayoutParams qrLp = new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                  qrLp.gravity = Gravity.BOTTOM | Gravity.END;
+                  qrLp.setMargins(0, 0, dp(34), dp(26));
+                  rootStage.addView(qrCardBox, qrLp);
+
+                  // 层 8：霸屏祝酒词与操控反馈大浮窗
+                  tvCheerOverlay = new TextView(this);
+                  tvCheerOverlay.setTextColor(Color.parseColor("#FFF2D6"));
+                  tvCheerOverlay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
+                  tvCheerOverlay.setTypeface(Typeface.DEFAULT_BOLD);
+                  tvCheerOverlay.setPadding(dp(34), dp(14), dp(34), dp(14));
+                  GradientDrawable chBg = new GradientDrawable();
+                  chBg.setColor(Color.parseColor("#E018130E"));
+                  chBg.setCornerRadius(999f);
+                  chBg.setStroke(3, Color.parseColor("#F6DFB2"));
+                  tvCheerOverlay.setBackground(chBg);
+                  tvCheerOverlay.setVisibility(View.GONE);
+                  FrameLayout.LayoutParams chLp = new FrameLayout.LayoutParams(
+                          FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+                  chLp.gravity = Gravity.CENTER;
+                  rootStage.addView(tvCheerOverlay, chLp);
+
+                  setContentView(rootStage);
+              }
+
+              private TextView makeLuxuryPill(String txt) {
+                  TextView tv = new TextView(this);
+                  tv.setText(txt);
+                  tv.setTextColor(Color.parseColor("#FAF5EC"));
+                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+                  tv.setTypeface(Typeface.DEFAULT_BOLD);
+                  tv.setPadding(dp(20), dp(9), dp(20), dp(9));
+                  GradientDrawable gd = new GradientDrawable();
+                  gd.setColor(Color.parseColor("#CC14100C"));
+                  gd.setCornerRadius(999f);
+                  gd.setStroke(2, Color.parseColor("#88E5C384"));
+                  tv.setBackground(gd);
+                  return tv;
+              }
+
+              private int dp(float v) {
+                  return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+              }
+
+              // 智能三级原伴唱切换：1.若MKV/MP4含双音轨则直接切第2伴奏音轨 -> 2.若是左右声道KTV碟则提取右声道伴奏 -> 3.支持遥控一键相位消人声！
+              private void applyVocalModeHardware(String mode) {
+                  currentVocalMode = "acc".equals(mode) ? "acc" : ("phase".equals(mode) ? "phase" : "orig");
+                  if (exoPlayer == null || vocalProcessor == null) return;
+
+                  Tracks tracks = exoPlayer.getCurrentTracks();
+                  List<Tracks.Group> audioGroups = new ArrayList<>();
+                  for (Tracks.Group g : tracks.getGroups()) {
+                      if (g.getType() == C.TRACK_TYPE_AUDIO && g.length > 0) {
+                          audioGroups.add(g);
+                      }
+                  }
+
+                  if (audioGroups.size() >= 2) {
+                      // 标准多音轨高清 KTV 文件：直接硬件切换音轨 0 (原唱) / 音轨 1 (纯伴奏)
+                      int targetIdx = "orig".equals(currentVocalMode) ? 0 : 1;
+                      Tracks.Group chosen = audioGroups.get(Math.min(targetIdx, audioGroups.size() - 1));
+                      exoPlayer.setTrackSelectionParameters(
+                              exoPlayer.getTrackSelectionParameters()
+                                      .buildUpon()
+                                      .setOverrideForType(new TrackSelectionOverride(chosen.getMediaTrackGroup(), 0))
+                                      .build());
+                      vocalProcessor.setChannelMode(0);
+                  } else {
+                      // 单音轨文件：走芯片级左右声道剥离或中置消人声
+                      if ("acc".equals(currentVocalMode)) vocalProcessor.setChannelMode(1);
+                      else if ("phase".equals(currentVocalMode)) vocalProcessor.setChannelMode(3);
+                      else vocalProcessor.setChannelMode(0);
+                  }
+              }
+
+              private void startQueueItemPlayback(JSONObject cur) {
+                  if (cur == null) {
+                      currentQueueId = 0;
+                      exoPlayer.stop();
+                      exoPlayer.clearMediaItems();
+                      playerView.setVisibility(View.GONE);
+                      ytWebView.loadUrl("about:blank");
+                      ytWebView.setVisibility(View.GONE);
+                      waveView.setVisibility(View.VISIBLE);
+                      centerTitleBox.setVisibility(View.VISIBLE);
+                      tvHeroTitle.setText("FUNG YUET SKY BAR");
+                      tvHeroSub.setText("BOZZ SOUND  ·  MASTERPIECE ACOUSTIC STAGE");
+                      tvNowPlayingPill.setText("BOZZ SOUND  |  ✨ 欢迎莅临枫悦天空吧 · iPad / 手机扫码即刻点歌");
+                      return;
+                  }
+
+                  currentQueueId = cur.optInt("id", 0);
+                  String title = cur.optString("title", "未知曲目");
+                  String artist = cur.optString("artist", "Bozz Sound");
+                  String srcType = cur.optString("source_type", "local");
+                  String target = cur.optString("media_target", "").trim();
+                  boolean isPureMusic = cur.optInt("is_pure_music", 0) == 1
+                          || target.toLowerCase().matches(".*\\.(mp3|flac|wav|aac)$");
+
+                  // 1. 优先命中本机 105GB 存储或 USB 3.0 硬盘文件 -> 0.05 秒零缓冲直出！
+                  File matchedLocal = findInLocalStorage(target);
+                  if (matchedLocal != null && matchedLocal.exists()) {
+                      ytWebView.loadUrl("about:blank");
+                      ytWebView.setVisibility(View.GONE);
+                      tvNowPlayingPill.setText("⚡ 本机秒播  |  🎙️ " + title + " — " + artist);
+
+                      if (isPureMusic) {
+                          playerView.setVisibility(View.GONE);
+                          waveView.setVisibility(View.VISIBLE);
+                          centerTitleBox.setVisibility(View.VISIBLE);
+                          tvHeroTitle.setText(title);
+                          tvHeroSub.setText("🎧 " + artist + "  ·  HI-FI LOCAL AUDIO");
+                      } else {
+                          centerTitleBox.setVisibility(View.GONE);
+                          waveView.setVisibility(View.GONE);
+                          playerView.setVisibility(View.VISIBLE);
+                      }
+
+                      exoPlayer.setMediaItem(MediaItem.fromUri(Uri.fromFile(matchedLocal)));
+                      exoPlayer.prepare();
+                      exoPlayer.play();
+                      applyVocalModeHardware(currentVocalMode);
+                      return;
+                  }
+
+                  // 2. YouTube 在线曲目（若本地尚未缓存同VideoID文件）
+                  if ("youtube".equals(srcType) && target.matches("^[a-zA-Z0-9_\\-]{11}$")) {
+                      exoPlayer.stop();
+                      playerView.setVisibility(View.GONE);
+                      waveView.setVisibility(View.GONE);
+                      centerTitleBox.setVisibility(View.GONE);
+                      ytWebView.setVisibility(View.VISIBLE);
+                      tvNowPlayingPill.setText("▶️ 云端直连  |  🎙️ " + title + " — " + artist);
+                      ytWebView.loadUrl("https://www.youtube.com/embed/" + target + "?autoplay=1&controls=0&rel=0");
+                      return;
+                  }
+
+                  // 3. 机房 1U 内网服务器流媒体直读 (如 http://192.168.80.x/ktv/xxx.mp4)
+                  ytWebView.loadUrl("about:blank");
+                  ytWebView.setVisibility(View.GONE);
+                  String finalUrl = target;
+                  if (!target.startsWith("http://") && !target.startsWith("https://") && !target.startsWith("file://")) {
+                      finalUrl = localBaseUrl.replaceAll("/+$", "") + "/" + target.replaceAll("^/+", "");
+                  }
+
+                  tvNowPlayingPill.setText("🌐 内网高速流  |  🎙️ " + title + " — " + artist);
+                  if (isPureMusic) {
+                      playerView.setVisibility(View.GONE);
+                      waveView.setVisibility(View.VISIBLE);
+                      centerTitleBox.setVisibility(View.VISIBLE);
+                      tvHeroTitle.setText(title);
+                      tvHeroSub.setText("🎧 " + artist);
+                  } else {
+                      tvHeroTitle.setText(title);
+                      tvHeroSub.setText("🎤 " + artist + "  ·  放入 /sdcard/BozzKTV/" + target + " 即可秒出MV画面");
+                      centerTitleBox.setVisibility(View.GONE);
+                      waveView.setVisibility(View.GONE);
+                      playerView.setVisibility(View.VISIBLE);
+                  }
+
+                  exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(finalUrl)));
+                  exoPlayer.prepare();
+                  exoPlayer.play();
+                  applyVocalModeHardware(currentVocalMode);
+              }
+
+              private File findInLocalStorage(String target) {
+                  if (target == null || target.isEmpty()) return null;
+                  if (target.startsWith("/")) {
+                      File abs = new File(target);
+                      if (abs.exists()) return abs;
+                  }
+                  String baseName = new File(target).getName().toLowerCase();
+                  synchronized (localMediaIndex) {
+                      if (localMediaIndex.containsKey(baseName)) return localMediaIndex.get(baseName);
+                      if (localMediaIndex.containsKey(baseName + ".mp4")) return localMediaIndex.get(baseName + ".mp4");
+                      if (localMediaIndex.containsKey(baseName + ".mkv")) return localMediaIndex.get(baseName + ".mkv");
+                  }
+                  return null;
+              }
+
+              private void showCheerBanner(String msg) {
+                  tvCheerOverlay.setText(msg);
+                  tvCheerOverlay.setVisibility(View.VISIBLE);
+                  uiHandler.removeCallbacks(hideCheerTask);
+                  uiHandler.postDelayed(hideCheerTask, 3400);
+              }
+
+              private final Runnable hideCheerTask = () -> tvCheerOverlay.setVisibility(View.GONE);
+
+              private void pollStaticMailboxAsync() {
+                  new Thread(() -> {
+                      try {
+                          String url = API_BASE + "?ajax=poll&box=" + BOX_CODE + "&_t=" + System.currentTimeMillis();
+                          HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                          c.setConnectTimeout(2500);
+                          c.setReadTimeout(2500);
+                          BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
+                          StringBuilder sb = new StringBuilder();
+                          String line;
+                          while ((line = br.readLine()) != null) sb.append(line);
+                          br.close();
+                          c.disconnect();
+
+                          final JSONObject st = new JSONObject(sb.toString());
+                          if (!st.optBoolean("ok", false)) return;
+
+                          uiHandler.post(() -> applyMailboxState(st));
+                      } catch (Exception ignored) {}
+                  }).start();
+              }
+
+              private void applyMailboxState(JSONObject st) {
+                  int wStyle = st.optInt("wave_style", 1);
+                  if (wStyle != currentWaveStyle) {
+                      currentWaveStyle = wStyle;
+                      waveView.setWaveStyle(currentWaveStyle);
+                  }
+                  localBaseUrl = st.optString("local_base_url", localBaseUrl);
+
+                  int vol = Math.max(0, Math.min(100, st.optInt("volume_val", 80)));
+                  if (exoPlayer != null) exoPlayer.setVolume(vol / 100f);
+
+                  String voc = st.optString("vocal_mode", "orig");
+                  JSONArray qArr = st.optJSONArray("queue");
+                  String nextTitle = "欢迎扫码点歌";
+                  if (qArr != null && qArr.length() > 1) {
+                      JSONObject nxtObj = qArr.optJSONObject(1);
+                      if (nxtObj != null) nextTitle = nxtObj.optString("title", "") + " (" + nxtObj.optString("artist", "") + ")";
+                  }
+                  String vocBadge = "acc".equals(voc) ? "🎹 伴奏" : ("phase".equals(currentVocalMode) ? "✨ 消人声" : "🎤 原唱");
+                  tvVocalNextPill.setText(vocBadge + "  ·  下一首：" + nextTitle);
+
+                  JSONObject curObj = st.optJSONObject("current");
+                  int incomingId = (curObj != null) ? curObj.optInt("id", 0) : 0;
+                  if (incomingId != currentQueueId) {
+                      currentVocalMode = voc;
+                      startQueueItemPlayback(curObj);
+                  }
+
+                  long seq = st.optLong("cmd_seq", 0);
+                  if (seq > 0 && seq != lastCmdSeq) {
+                      boolean first = (lastCmdSeq == 0);
+                      lastCmdSeq = seq;
+                      if (!first) {
+                          String act = st.optString("cmd_action", "");
+                          String pay = st.optString("cmd_payload", "");
+                          if ("VOCAL".equals(act)) {
+                              applyVocalModeHardware(pay);
+                              showCheerBanner("acc".equals(pay) ? "🎹 已切换纯伴奏声道" : "🎤 已恢复原唱声道");
+                          } else if ("REPLAY".equals(act)) {
+                              if (exoPlayer != null) { exoPlayer.seekTo(0); exoPlayer.play(); }
+                              showCheerBanner("🔄 重新开始演唱");
+                          } else if ("PAUSE_TOG".equals(act)) {
+                              if (exoPlayer != null) {
+                                  if (exoPlayer.isPlaying()) exoPlayer.pause();
+                                  else exoPlayer.play();
+                              }
+                          } else if ("CHEER".equals(act) && !pay.isEmpty()) {
+                              showCheerBanner(pay);
+                          } else if ("CAST_SYNC".equals(act)) {
+                              showCheerBanner("📺 Bozz Sound iPad 控台已联动！");
+                          } else if ("RESCAN".equals(act)) {
+                              scanLocalAndUsbStorageAsync(true);
+                              showCheerBanner("🔍 正在重新扫描本机与 U 盘曲库...");
+                          } else if ("TV_EXIT".equals(act)) {
+                              finish();
+                          }
+                      }
+                  }
+              }
+
+              private void postControlAsync(final String ajaxAct, final String formBody) {
+                  new Thread(() -> {
+                      try {
+                          postRaw(API_BASE + "?ajax=" + ajaxAct + "&box=" + BOX_CODE, "box=" + BOX_CODE + "&" + formBody);
+                      } catch (Exception ignored) {}
+                  }).start();
+              }
+
+              private void postRaw(String urlStr, String body) throws Exception {
+                  HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
+                  c.setRequestMethod("POST");
+                  c.setDoOutput(true);
+                  c.setConnectTimeout(3000);
+                  c.setReadTimeout(3000);
+                  c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+                  byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                  OutputStream os = c.getOutputStream();
+                  os.write(bytes);
+                  os.flush();
+                  os.close();
+                  c.getInputStream().close();
+                  c.disconnect();
+              }
+
+              // 遥控器直控艺术操作：◀ ▶ 切9款声波 | ▲ 切原唱/右声道伴奏/AI相位消人声 | ▼ 显隐二维码 | 菜单键 重扫U盘歌库 | 连按2下返回键防误触退出回雪山桌面
+              @Override
+              public boolean onKeyDown(int keyCode, KeyEvent event) {
+                  if (keyCode == KeyEvent.KEYCODE_BACK) {
+                      long now = System.currentTimeMillis();
+                      if (now - lastBackPressMs < 2200) {
+                          finish();
+                      } else {
+                          lastBackPressMs = now;
+                          Toast.makeText(this, "再按一次【返回键】退回天空吧主桌面", Toast.LENGTH_SHORT).show();
+                      }
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                      currentWaveStyle = (currentWaveStyle <= 1) ? 9 : (currentWaveStyle - 1);
+                      waveView.setWaveStyle(currentWaveStyle);
+                      showCheerBanner("🌊 动态声波艺术 #" + currentWaveStyle);
+                      postControlAsync("control", "cmd=wave&val=" + currentWaveStyle);
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                      currentWaveStyle = (currentWaveStyle >= 9) ? 1 : (currentWaveStyle + 1);
+                      waveView.setWaveStyle(currentWaveStyle);
+                      showCheerBanner("🌊 动态声波艺术 #" + currentWaveStyle);
+                      postControlAsync("control", "cmd=wave&val=" + currentWaveStyle);
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                      String nxt = "orig".equals(currentVocalMode) ? "acc" : ("acc".equals(currentVocalMode) ? "phase" : "orig");
+                      applyVocalModeHardware(nxt);
+                      String tip = "acc".equals(nxt) ? "🎹 伴奏模式 (右声道/伴奏轨)"
+                              : ("phase".equals(nxt) ? "✨ 强力消人声伴奏 (普通MV适用)" : "🎤 原唱模式");
+                      showCheerBanner(tip);
+                      if (!"phase".equals(nxt)) postControlAsync("control", "cmd=vocal&val=" + nxt);
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                      qrCardBox.setVisibility(qrCardBox.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+                      if (currentQueueId > 0) {
+                          showCheerBanner("⏭ 正在切下一首歌...");
+                          postControlAsync("queue_op", "op=next");
+                      }
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_MENU) {
+                      scanLocalAndUsbStorageAsync(true);
+                      showCheerBanner("🔍 正在自动扫描本机与 U 盘曲库并同步上云...");
+                      return true;
+                  }
+                  return super.onKeyDown(keyCode, event);
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  hideSystemBars();
+                  activePolling = true;
+                  uiHandler.removeCallbacks(pollTask);
+                  uiHandler.post(pollTask);
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  activePolling = false;
+                  uiHandler.removeCallbacks(pollTask);
+                  if (exoPlayer != null) exoPlayer.pause();
+              }
+
+              @Override
+              protected void onDestroy() {
+                  activePolling = false;
+                  uiHandler.removeCallbacks(pollTask);
+                  if (exoPlayer != null) {
+                      exoPlayer.release();
+                      exoPlayer = null;
+                  }
+                  if (ytWebView != null) {
+                      ytWebView.destroy();
+                      ytWebView = null;
+                  }
+                  super.onDestroy();
+              }
+          }
+          """)
+          PYEOF
+
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../bozz_sound.apk
+          ls -lh ../bozz_sound.apk
+
+      - name: Upload bozz_sound.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bozz_Sound_Masterpiece_APK
+          path: bozz_sound.apk
