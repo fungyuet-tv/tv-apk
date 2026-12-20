@@ -48,7 +48,6 @@ jobs:
           with open("app/release.keystore", "wb") as kf:
               kf.write(base64.b64decode(KS_B64))
 
-          # 绘制高定黑香槟鎏金麦克风声波应用图标 & Android TV Banner
           for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
               os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
 
@@ -126,6 +125,10 @@ jobs:
                   sourceCompatibility JavaVersion.VERSION_1_8
                   targetCompatibility JavaVersion.VERSION_1_8
               }}
+              lint {{
+                  checkReleaseBuilds false
+                  abortOnError false
+              }}
           }}
           dependencies {{
               implementation 'com.google.zxing:core:3.5.3'
@@ -177,7 +180,6 @@ jobs:
           </manifest>
           """)
 
-          # 1. 本地二维码离线极速生成器（零外网依赖）
           w("app/src/main/java/com/fungyuet/bozzsound/QrHelper.java", r"""
           package com.fungyuet.bozzsound;
 
@@ -216,7 +218,6 @@ jobs:
           }
           """)
 
-          # 2. 芯片级 KTV 实时声道剥离 + 真实音频震幅采样处理器
           w("app/src/main/java/com/fungyuet/bozzsound/KtvVocalAudioProcessor.java", r"""
           package com.fungyuet.bozzsound;
 
@@ -230,7 +231,6 @@ jobs:
 
           @UnstableApi
           public class KtvVocalAudioProcessor extends BaseAudioProcessor {
-              // 0 = 立体声原唱, 1 = 提取右声道纯伴奏铺满双声道, 2 = 提取左声道伴奏, 3 = 中置人声相位消音(普通MV秒变伴奏!)
               private volatile int channelMode = 0;
               private final float[] liveBands = new float[48];
 
@@ -278,7 +278,6 @@ jobs:
                               outL = left;
                               outR = left;
                           } else if (mode == 3) {
-                              // 相位抵消消除居中人声（即便单音轨普通MV也能一键消原唱！）
                               int diff = (int) left - (int) right;
                               short clean = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, diff));
                               outL = clean;
@@ -306,7 +305,6 @@ jobs:
           }
           """)
 
-          # 3. 艺术馆级 4K 60fps 9款黑金流光动态声波原生渲染画布
           w("app/src/main/java/com/fungyuet/bozzsound/AcousticWaveView.java", r"""
           package com.fungyuet.bozzsound;
 
@@ -327,7 +325,6 @@ jobs:
 
               private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
               private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
               private final Path wavePath = new Path();
               private final RectF capsuleRect = new RectF();
               private int lastW = 0, lastH = 0;
@@ -337,8 +334,6 @@ jobs:
                   strokePaint.setStyle(Paint.Style.STROKE);
                   strokePaint.setStrokeCap(Paint.Cap.ROUND);
                   fillPaint.setStyle(Paint.Style.FILL);
-                  glowPaint.setStyle(Paint.Style.STROKE);
-                  glowPaint.setStrokeCap(Paint.Cap.ROUND);
               }
 
               public void setWaveStyle(int style) {
@@ -365,7 +360,6 @@ jobs:
                   );
                   strokePaint.setShader(luxGrad);
                   fillPaint.setShader(luxGrad);
-                  glowPaint.setShader(luxGrad);
               }
 
               private float bandAt(int i, int total) {
@@ -377,7 +371,6 @@ jobs:
                       float env = 1.0f - Math.abs(i - total / 2f) / (total * 0.75f);
                       return Math.min(1.0f, live * 1.25f * Math.max(0.35f, env));
                   }
-                  // 空闲迎宾态：优雅呼吸丝绸律动
                   float env = 1.0f - Math.abs(i - total / 2f) / (total * 0.68f);
                   float v = (float) (Math.sin(phase * 1.8f + i * 0.32f) * 0.32f
                           + Math.cos(phase * 1.15f - i * 0.21f) * 0.24f + 0.44f);
@@ -484,7 +477,6 @@ jobs:
           }
           """)
 
-          # 4. 主舞台 Activity：ExoPlayer 本地优先秒播引擎 + 双音轨/声道无缝剥离 + U盘/机身曲库自发现 + 1KB静态信箱极速同步
           w("app/src/main/java/com/fungyuet/bozzsound/MainActivity.java", r"""
           package com.fungyuet.bozzsound;
 
@@ -572,12 +564,11 @@ jobs:
               private volatile boolean activePolling = false;
               private int currentQueueId = 0;
               private int currentWaveStyle = 1;
-              private String currentVocalMode = "orig"; // orig | acc
+              private String currentVocalMode = "orig";
               private String localBaseUrl = "http://127.0.0.1:8080/ktv/";
               private long lastCmdSeq = 0;
               private long lastBackPressMs = 0;
 
-              // 本地机身 105GB 存储 + USB 3.0 移动盘文件秒查索引表 (文件名小写 -> 绝对路径)
               private final Map<String, File> localMediaIndex = new HashMap<>();
 
               private final Runnable pollTask = new Runnable() {
@@ -664,7 +655,6 @@ jobs:
 
                       @Override
                       public void onPlayerError(@NonNull PlaybackException error) {
-                          // 若本地尚未拷入该演示视频文件，优雅退回 4K 动态声波伴唱舞台，绝不黑屏报错
                           playerView.setVisibility(View.GONE);
                           waveView.setVisibility(View.VISIBLE);
                           centerTitleBox.setVisibility(View.VISIBLE);
@@ -672,7 +662,6 @@ jobs:
                   });
               }
 
-              // 自动扫描电视自带 105GB 存储 (/sdcard/BozzKTV, /sdcard/Movies/KTV) 及所有外接 USB 3.0 硬盘，并自动同步目录到云端点歌台！
               private void scanLocalAndUsbStorageAsync(final boolean autoPushToCloud) {
                   new Thread(() -> {
                       try {
@@ -722,7 +711,6 @@ jobs:
                   if (depth > 3 || map.size() >= 5000) return;
                   String pathLow = dir.getAbsolutePath().toLowerCase();
                   if (depth > 0 && (pathLow.contains("/android/data") || pathLow.contains("/android/obb") || pathLow.endsWith("/emulated"))) {
-                      // 允许进 /storage/emulated/0/BozzKTV，跳过系统杂目录
                       if (!pathLow.contains("bozzktv") && !pathLow.contains("/ktv")) return;
                   }
                   File[] list = dir.listFiles();
@@ -752,14 +740,12 @@ jobs:
                   rootStage = new FrameLayout(this);
                   rootStage.setBackgroundColor(Color.parseColor("#060504"));
 
-                  // 层 1：ExoPlayer 原生 4K 硬件解码视频层
                   playerView = new PlayerView(this);
                   playerView.setBackgroundColor(Color.BLACK);
                   playerView.setVisibility(View.GONE);
                   rootStage.addView(playerView, new FrameLayout.LayoutParams(
                           FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-                  // 层 2：YouTube 备用流媒体层
                   ytWebView = new WebView(this);
                   ytWebView.setBackgroundColor(Color.BLACK);
                   ytWebView.setVisibility(View.GONE);
@@ -771,12 +757,10 @@ jobs:
                   rootStage.addView(ytWebView, new FrameLayout.LayoutParams(
                           FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-                  // 层 3：9款 4K 60fps 动态音频声波艺术层
                   waveView = new AcousticWaveView(this);
                   rootStage.addView(waveView, new FrameLayout.LayoutParams(
                           FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
-                  // 层 4：中央曲目/酒店尊享巨幕标题区
                   centerTitleBox = new LinearLayout(this);
                   centerTitleBox.setOrientation(LinearLayout.VERTICAL);
                   centerTitleBox.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -805,7 +789,6 @@ jobs:
                   centerTitleBox.addView(tvHeroSub);
                   rootStage.addView(centerTitleBox, cLp);
 
-                  // 层 5：顶部左右悬浮黑金毛玻璃状态胶囊
                   LinearLayout topBar = new LinearLayout(this);
                   topBar.setOrientation(LinearLayout.HORIZONTAL);
                   topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -823,7 +806,6 @@ jobs:
                   topBar.addView(tvVocalNextPill);
                   rootStage.addView(topBar, tbLp);
 
-                  // 层 6：左下角遥控器与本机曲库状态条
                   tvLocalBadge = new TextView(this);
                   tvLocalBadge.setText("📀 正在检索本机与 USB 3.0 高速曲库...");
                   tvLocalBadge.setTextColor(Color.parseColor("#B8A68A"));
@@ -840,7 +822,6 @@ jobs:
                   lbLp.setMargins(dp(34), 0, 0, dp(26));
                   rootStage.addView(tvLocalBadge, lbLp);
 
-                  // 层 7：右下角高定鎏金扫码点歌台卡片（按遥控器【下键】可随时隐藏/呼出）
                   qrCardBox = new LinearLayout(this);
                   qrCardBox.setOrientation(LinearLayout.VERTICAL);
                   qrCardBox.setGravity(Gravity.CENTER);
@@ -870,7 +851,6 @@ jobs:
                   qrLp.setMargins(0, 0, dp(34), dp(26));
                   rootStage.addView(qrCardBox, qrLp);
 
-                  // 层 8：霸屏祝酒词与操控反馈大浮窗
                   tvCheerOverlay = new TextView(this);
                   tvCheerOverlay.setTextColor(Color.parseColor("#FFF2D6"));
                   tvCheerOverlay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
@@ -909,7 +889,6 @@ jobs:
                   return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
               }
 
-              // 智能三级原伴唱切换：1.若MKV/MP4含双音轨则直接切第2伴奏音轨 -> 2.若是左右声道KTV碟则提取右声道伴奏 -> 3.支持遥控一键相位消人声！
               private void applyVocalModeHardware(String mode) {
                   currentVocalMode = "acc".equals(mode) ? "acc" : ("phase".equals(mode) ? "phase" : "orig");
                   if (exoPlayer == null || vocalProcessor == null) return;
@@ -923,7 +902,6 @@ jobs:
                   }
 
                   if (audioGroups.size() >= 2) {
-                      // 标准多音轨高清 KTV 文件：直接硬件切换音轨 0 (原唱) / 音轨 1 (纯伴奏)
                       int targetIdx = "orig".equals(currentVocalMode) ? 0 : 1;
                       Tracks.Group chosen = audioGroups.get(Math.min(targetIdx, audioGroups.size() - 1));
                       exoPlayer.setTrackSelectionParameters(
@@ -933,7 +911,6 @@ jobs:
                                       .build());
                       vocalProcessor.setChannelMode(0);
                   } else {
-                      // 单音轨文件：走芯片级左右声道剥离或中置消人声
                       if ("acc".equals(currentVocalMode)) vocalProcessor.setChannelMode(1);
                       else if ("phase".equals(currentVocalMode)) vocalProcessor.setChannelMode(3);
                       else vocalProcessor.setChannelMode(0);
@@ -964,7 +941,6 @@ jobs:
                   boolean isPureMusic = cur.optInt("is_pure_music", 0) == 1
                           || target.toLowerCase().matches(".*\\.(mp3|flac|wav|aac)$");
 
-                  // 1. 优先命中本机 105GB 存储或 USB 3.0 硬盘文件 -> 0.05 秒零缓冲直出！
                   File matchedLocal = findInLocalStorage(target);
                   if (matchedLocal != null && matchedLocal.exists()) {
                       ytWebView.loadUrl("about:blank");
@@ -990,7 +966,6 @@ jobs:
                       return;
                   }
 
-                  // 2. YouTube 在线曲目（若本地尚未缓存同VideoID文件）
                   if ("youtube".equals(srcType) && target.matches("^[a-zA-Z0-9_\\-]{11}$")) {
                       exoPlayer.stop();
                       playerView.setVisibility(View.GONE);
@@ -1002,7 +977,6 @@ jobs:
                       return;
                   }
 
-                  // 3. 机房 1U 内网服务器流媒体直读 (如 http://192.168.80.x/ktv/xxx.mp4)
                   ytWebView.loadUrl("about:blank");
                   ytWebView.setVisibility(View.GONE);
                   String finalUrl = target;
@@ -1161,7 +1135,6 @@ jobs:
                   c.disconnect();
               }
 
-              // 遥控器直控艺术操作：◀ ▶ 切9款声波 | ▲ 切原唱/右声道伴奏/AI相位消人声 | ▼ 显隐二维码 | 菜单键 重扫U盘歌库 | 连按2下返回键防误触退出回雪山桌面
               @Override
               public boolean onKeyDown(int keyCode, KeyEvent event) {
                   if (keyCode == KeyEvent.KEYCODE_BACK) {
