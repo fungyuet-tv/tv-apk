@@ -22,8 +22,19 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
       - name: Generate Bozz Sound TV V4.1 Project
         run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          rm -rf bozz_tv_app
           mkdir -p bozz_tv_app/app/src/main/java/com/bozz/soundtv
           mkdir -p bozz_tv_app/app/src/main/assets
           mkdir -p bozz_tv_app/app/src/main/res/values
@@ -112,7 +123,6 @@ jobs:
           EOF
 
           cat << 'EOF' > bozz_tv_app/app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -163,7 +173,6 @@ jobs:
           import android.content.Intent;
           import android.media.AudioManager;
           import android.net.Uri;
-          import android.os.Build;
           import android.os.Bundle;
           import android.view.KeyEvent;
           import android.view.View;
@@ -175,10 +184,13 @@ jobs:
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
           import androidx.appcompat.app.AppCompatActivity;
+          import java.io.ByteArrayOutputStream;
           import java.io.File;
+          import java.io.InputStream;
           import java.net.Inet4Address;
           import java.net.InetAddress;
           import java.net.NetworkInterface;
+          import java.nio.charset.StandardCharsets;
           import java.util.ArrayList;
           import java.util.Enumeration;
           import java.util.List;
@@ -218,18 +230,21 @@ jobs:
                   webView.setWebViewClient(new WebViewClient());
                   webView.addJavascriptInterface(new TvNativeBridge(), "BozzNative");
 
-                  // 使用 https://fy9999.top 作为基准 Origin 加载内置舞台，解决 YouTube IFrame 嵌入 Referer 校验！
                   String html = readAssetHtml();
                   webView.loadDataWithBaseURL("https://fy9999.top/", html, "text/html", "UTF-8", null);
               }
 
               private String readAssetHtml() {
-                  try (java.io.InputStream is = getAssets().open("tv_stage.html")) {
-                      byte[] buf = new byte[is.available()];
-                      is.read(buf);
-                      return new String(buf, java.nio.charset.StandardCharsets.UTF_8);
+                  try (InputStream is = getAssets().open("tv_stage.html")) {
+                      ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                      byte[] buf = new byte[4096];
+                      int len;
+                      while ((len = is.read(buf)) != -1) {
+                          bos.write(buf, 0, len);
+                      }
+                      return new String(bos.toByteArray(), StandardCharsets.UTF_8);
                   } catch (Exception e) {
-                      return "<h1 style='color:white'>Stage Error</h1>";
+                      return "<h1 style='color:white'>Stage Load Error</h1>";
                   }
               }
 
@@ -344,6 +359,7 @@ jobs:
               }
           }
           EOF
+
           cat << 'EOF' > bozz_tv_app/app/src/main/assets/tv_stage.html
           <!DOCTYPE html>
           <html lang="zh-CN">
@@ -359,8 +375,6 @@ jobs:
                       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Kantumruy Pro", sans-serif;
                       user-select: none; cursor: none;
                   }
-
-                  /* 1. 底层：KTV MV 与本地视频舞台（支持 100% / 110% 去黑边 / 120% 特写 / 铺满） */
                   #videoLayer {
                       position: fixed; inset: 0; z-index: 10;
                       display: flex; align-items: center; justify-content: center;
@@ -381,7 +395,6 @@ jobs:
                   #localVideoEl { object-fit: contain; background: #000; }
                   #mediaScaler.zoom-fill #localVideoEl { object-fit: cover; }
 
-                  /* 2. 中层：空闲迎宾 & 纯音乐 9 款 4K 动态声波艺术舞台 */
                   #waveBackdrop {
                       position: fixed; inset: 0; z-index: 20;
                       background: radial-gradient(circle at 50% 35%, #231B13 0%, #110D09 58%, #070504 100%);
@@ -417,7 +430,6 @@ jobs:
                       pointer-events: none;
                   }
 
-                  /* 3. 顶层：相册照片电影感柔光轮播层（开启 party 模式时盖在画面上，底层音乐丝毫不断！） */
                   #partyGalleryLayer {
                       position: fixed; inset: 0; z-index: 40;
                       background: #0B0907; display: none; overflow: hidden;
@@ -450,7 +462,6 @@ jobs:
                       box-shadow: 0 16px 40px rgba(0,0,0,0.55);
                   }
 
-                  /* 4. 顶部 OSD 跑马灯信息舱 & 右下角常驻扫码角标 */
                   #topHudBar {
                       position: fixed; top: 28px; right: 38px; left: 38px; z-index: 60;
                       display: flex; align-items: center; justify-content: space-between;
@@ -494,7 +505,6 @@ jobs:
                   .qr-caption { font-size: 14px; font-weight: 800; line-height: 1.4; color: #F4DCB2; }
                   .qr-sub { font-size: 11.5px; color: rgba(250,243,232,0.7); font-weight: 600; }
 
-                  /* 5. 🥂 祝酒霸屏弹幕 & 🎂 生日/香槟全场高光庆典层 */
                   #cheerDanmuStage {
                       position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden;
                   }
@@ -532,7 +542,6 @@ jobs:
           </head>
           <body>
 
-          <!-- 1. 视频舞台层 -->
           <div id="videoLayer">
               <div id="mediaScaler" class="zoom-fit">
                   <div id="ytMountWrap" style="display:none;"></div>
@@ -540,7 +549,6 @@ jobs:
               </div>
           </div>
 
-          <!-- 2. 4K 动态声波与空闲迎宾舞台 -->
           <div id="waveBackdrop">
               <div id="idleBrandHero">
                   <div class="hero-emblem">B</div>
@@ -550,7 +558,6 @@ jobs:
               <canvas id="waveCanvas"></canvas>
           </div>
 
-          <!-- 3. 相册照片柔光轮播层（音画分离：盖住画面展示照片，底层音乐继续响！） -->
           <div id="partyGalleryLayer">
               <div class="party-blur-bg" id="partyBlurBg"></div>
               <img class="party-slide-img" id="partyImgA" alt="">
@@ -558,7 +565,6 @@ jobs:
               <div id="partyBannerRibbon"></div>
           </div>
 
-          <!-- 4. 顶部状态栏 & 右下角餐桌扫码卡 -->
           <div id="topHudBar">
               <div class="now-pill">
                   <span class="pulse-dot"></span>
@@ -577,7 +583,6 @@ jobs:
               </div>
           </div>
 
-          <!-- 5. 祝酒弹幕与全场高光庆典特效 -->
           <div id="cheerDanmuStage"></div>
           <div id="spotlightOverlay">
               <canvas id="fxCanvas"></canvas>
@@ -604,14 +609,12 @@ jobs:
               let pendingYtLoad  = null;
               let endingLockId   = 0;
 
-              // 相册轮播状态
               let partyPhotos    = [];
               let partyIdx       = 0;
               let partySlotA     = true;
               let partyTimer     = null;
               let partyIntervalS = 6;
 
-              // WebAudio 本地声道切换/相位消人声
               let audioCtx = null, dryGain = null, wetPhaseGain = null, leftOnlyGain = null;
 
               function onYouTubeIframeAPIReady() {
@@ -635,7 +638,6 @@ jobs:
                   return (baseUrl || 'https://fy9999.top/uploads/bozz_party_tmp/sky_bar/') + encodeURIComponent(target);
               }
 
-              // 🎵 精准上报自然播完（严格携带 op=ended 与 finished_id，绝不乱删队列！）
               async function reportTrackEnded(finishedQueueId) {
                   if (!finishedQueueId || endingLockId === finishedQueueId) return;
                   endingLockId = finishedQueueId;
@@ -721,7 +723,6 @@ jobs:
                               }
                           },
                           onError: (ev) => {
-                              // Error 101 / 150 代表版权方锁死网页嵌入：尝试唤起电视内置 SmartTube 播放，或延迟温和推进下一首
                               const errCode = ev ? ev.data : 0;
                               let launched = false;
                               if ((errCode === 101 || errCode === 150) && window.BozzNative && BozzNative.launchSmartTubeFallback) {
@@ -750,18 +751,15 @@ jobs:
                       wetPhaseGain   = audioCtx.createGain();
                       leftOnlyGain   = audioCtx.createGain();
 
-                      // 1. 原唱直通
                       src.connect(dryGain);
                       dryGain.connect(audioCtx.destination);
 
-                      // 2. 传统 KTV 左声道伴奏复制到双声道
                       src.connect(splitter);
                       splitter.connect(mergerL, 0, 0);
                       splitter.connect(mergerL, 0, 1);
                       mergerL.connect(leftOnlyGain);
                       leftOnlyGain.connect(audioCtx.destination);
 
-                      // 3. 立体声反相消中置人声 (L - R)
                       invR.gain.value = -1;
                       splitter.connect(mergerPh, 0, 0);
                       splitter.connect(invR, 1);
@@ -808,7 +806,6 @@ jobs:
                   vid.onerror = () => setTimeout(() => reportTrackEnded(qid), 3000);
               }
 
-              // 📸 派对相册轮播引擎（完全独立于底层播放器，换照片时底层音乐丝毫不断！）
               function syncPartySlideshow(st) {
                   const layer  = document.getElementById('partyGalleryLayer');
                   const ribbon = document.getElementById('partyBannerRibbon');
@@ -821,7 +818,6 @@ jobs:
                   }
 
                   const isParty = (st.stage_mode === 'party') && Array.isArray(st.party_photos) && st.party_photos.length > 0;
-                  // 注意：如果当前正在插播有声短视频 (is_interlude=1)，暂时让出顶层给插播视频展示，播完自动恢复相册！
                   const isInterludeNow = st.current && parseInt(st.current.is_interlude || 0, 10) === 1;
 
                   if (!isParty || isInterludeNow) {
@@ -929,11 +925,9 @@ jobs:
                   vocalMode  = st.vocal_mode || 'orig';
                   updateLocalVocalRouting();
 
-                  // 画面缩放去黑边
                   const scaler = document.getElementById('mediaScaler');
                   scaler.className = 'zoom-' + (st.video_zoom || 'fit');
 
-                  // 音量同步
                   const vol = Math.max(0, Math.min(100, parseInt(st.volume_val ?? 80, 10)));
                   if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
                       try { ytPlayer.setVolume(vol); } catch (_) {}
@@ -944,7 +938,6 @@ jobs:
                       try { BozzNative.setSystemVolume(vol); } catch (_) {}
                   }
 
-                  // 即时动作指令序列响应
                   const cSeq = parseInt(st.cmd_seq || 0, 10);
                   if (lastCmdSeq !== 0 && cSeq !== lastCmdSeq) {
                       const act = st.cmd_action || '';
@@ -969,7 +962,6 @@ jobs:
                   }
                   lastCmdSeq = cSeq;
 
-                  // 暂停 / 继续同步
                   const newPaused = parseInt(st.is_paused || 0, 10);
                   if (newPaused !== isPausedState) {
                       isPausedState = newPaused;
@@ -982,10 +974,8 @@ jobs:
                       }
                   }
 
-                  // 相册轮播层同步（完全不打断下方音频）
                   syncPartySlideshow(st);
 
-                  // 顶部 HUD 信息更新
                   const cur = st.current;
                   const q   = st.queue || [];
                   const waveBg = document.getElementById('waveBackdrop');
@@ -1025,7 +1015,6 @@ jobs:
                       waveBg.classList.remove('transparent-over-video');
                       heroEl.style.opacity = '1';
                   } else if (st.stage_mode === 'chill') {
-                      // 休闲电台模式：半透叠加流光声波在画面底部，氛围感拉满
                       waveBg.style.opacity = '1';
                       waveBg.classList.add('transparent-over-video');
                       heroEl.style.opacity = '0';
@@ -1033,7 +1022,6 @@ jobs:
                       waveBg.style.opacity = '0';
                   }
 
-                  // 切歌检测：只有当队列当前曲目 ID 或目标真正变化时才加载新媒体，绝不误打断正在唱的歌！
                   const curId = parseInt(cur.id, 10);
                   if (curId !== activeQueueId || cur.media_target !== activeTarget) {
                       activeQueueId = curId;
@@ -1050,7 +1038,6 @@ jobs:
                   }
               }
 
-              // 🌊 9 款 60FPS 4K 动态声波渲染引擎
               (function start4KWaveArt() {
                   const cvs = document.getElementById('waveCanvas');
                   const ctx = cvs.getContext('2d');
@@ -1114,7 +1101,6 @@ jobs:
                   draw();
               })();
 
-              // 每 1.5 秒极速轮询静态 JSON 信箱（自动上报本机局域网 IP，0 数据库负担）
               setInterval(async () => {
                   try {
                       const r = await fetch(`${API_BASE}?ajax=poll&box=${BOX_CODE}&tv_ip=${encodeURIComponent(tvLanIp)}&_t=${Date.now()}`);
@@ -1124,18 +1110,18 @@ jobs:
               }, 1500);
           </script>
           </body>
-          </body>
           </html>
           EOF
 
-      - name: Setup Gradle 8.5
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.5'
+      - name: Strip leading heredoc indentation from XML files
+        run: |
+          sed -i 's/^[[:space:]]*//' bozz_tv_app/app/src/main/AndroidManifest.xml
+          sed -i 's/^[[:space:]]*//' bozz_tv_app/app/src/main/res/values/styles.xml
+          sed -i 's/^[[:space:]]*//' bozz_tv_app/app/src/main/res/drawable/ic_banner.xml
 
       - name: Build Release APK with Gradle
         working-directory: bozz_tv_app
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Upload Bozz Sound V4.1 APK Artifact
         uses: actions/upload-artifact@v4
