@@ -1,173 +1,148 @@
-name: Build BOZZ-SOUND Masterpiece KTV TV APK
+name: Build Bozz Sound TV V4.1
 
 on:
-  push:
-    branches: [ "main", "master" ]
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build_bozz_sound.yml'
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build Bozz Sound Luxury 4K KTV & Visualizer APK (bozz_sound.apk)
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate Bozz Sound TV V4.1 Project
         run: |
-          set -e
-          rm -rf build_ktv && mkdir -p build_ktv && cd build_ktv
+          mkdir -p bozz_tv_app/app/src/main/java/com/bozz/soundtv
+          mkdir -p bozz_tv_app/app/src/main/assets
+          mkdir -p bozz_tv_app/app/src/main/res/values
+          mkdir -p bozz_tv_app/app/src/main/res/drawable
 
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-            "platforms;android-34" \
-            "build-tools;34.0.0"
-
-          curl -sL https://services.gradle.org/distributions/gradle-8.5-bin.zip -o gradle.zip
-          unzip -q gradle.zip
-          export PATH="$PWD/gradle-8.5/bin:$PATH"
-
-          python3 -m pip install --quiet Pillow
-          python3 - << 'PYEOF'
-          import os, time, base64, pathlib
-          from PIL import Image, ImageDraw
-
-          BUILD_TS = int(time.time())
-          VER_CODE = BUILD_TS // 10
-
-          def w(path, text):
-              p = pathlib.Path(path)
-              p.parent.mkdir(parents=True, exist_ok=True)
-              p.write_text(text.lstrip('\n'), encoding='utf-8')
-
-          # 沿用 BOZZ OS 集团统一永久签名密钥，无缝信任安装
-          KS_B64 = "MIIK2AIBAzCCCoIGCSqGSIb3DQEHAaCCCnMEggpvMIIKazCCBbIGCSqGSIb3DQEHAaCCBaMEggWfMIIFmzCCBZcGCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFET77STQhsajLryNKuJNXoXI0Kg0AgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQ9iqDt66fCINstbTgRGyv7ASCBNAGV9gQQzA4WGCfduH2GCYNTlXOwUldLGpNk7KxbP5+jyeUR3AOSp77Tvizwm6PcGdaE+cs7h946Mu3Ju4B6zp0snCE91w8SBmi6F7iWq4XGH8AyDIGURWhdGcH0WugXlFUEFCVpi79z1dJeyGLKI95YzuNB6ODGwXxsm0N4NmNiv/VqEMW4s53KF8fhlELtf1jh837XtgzljElBiwY9Aa43qwhYDCWX/IGwZWL/gl/y6Q8ItD169/CGcDv2/B0/bhTGFcG8Wrw9RL8Anruxy+fEpDcEZJzp/p7ga93TYS8ZXB5oRMIBUwu3kZ8Z4ch4PBGq+qQyFNAf4JhPekNEpVC3U6HXzwwq/7sYUOZc8VNv2GTWp9JpfcGOEcNiDtJ1pDF74fnhx3YOONWWrHZDOSYy1TM8LxxdhaJnXDpuxpYpMf+7aYCnlaCNr0BnDdW3MxP2O5LeZJHdn2YWgUISQUJe3tKROYLHKwaxGTG3KEyqA0Rl8TnOUUXkTlqy1Ae7e98MbDE7sL1vsIXwgLLFHCUjrUDiky86uARWvPSquu2y1MuARFjK9le6WzSIOVnpDJi0T4noQnk7aGoZSLNcs0yuKW2vVc6/Ym/WJiha+E3oRyhu+p4Nw2aWl88Mj4BVGxICTlTu+1krH1e0sj16aFmgYHCMnvAbzyNrljrZhEynV1L314BqefRcsgzA1iTc2SY9fSXJQxQAsC9+6oQncJTzFVYvCiOQVJAXcj1aFFuKAUemKFMv0aZ8w/40uBaCzg81j8FZZAfWX7qIJ5dl1Fmiway4IOSmCM7UTy2qAsdJq4xCzzcvzXalSSLCUhjF3HTcAOsZjxVSBUY57HXtb8uKFDv0eaFrxVcVZBiVGe6z8dwNZCh/pVSOfGmPwA7mipb83FcO9xFJTkZkOjc0xgXtM01uINLxdLnaZECl6c8TQ05cfdSg7Q6kkbBlt0Vwj5WBdkGlDDAoRoc5udEUHami7L5Etk/uoTXuzwLOdL0aTs8pieBD39N3t/iinSzxNCh/qjutEvUK1QWB7uiHqCMKUOEYZcrLH+1BLy6eg3JTaDzjGPt8UfoMnX7cvGd3MMD0Tnf1L1Nw54aMNb12FOFrh33x0A7gSONRTmRTROnhxWs6esyz8sRBosatg4uk26LxZHxDPELtukrLwGAMHKASqEcGZrrO+/hCL0XFEqZKk3r5nh8n9ZvVMVGYepr9cPU2CTfMi61CUm/t9mmTO5OInhBEZ5wv8y2t9ZmmeSwLu8lnorIO5y04gGO7ywxCsJAGYhOCCQD9xv/8kffP7PuSQVIcr1PbE7iqzsehy3XpR8zFDFhpXzRfQRp/nGc160T1eckYmNHNTsp0W8OdPRKdstayxqKjyyMnaNMs6dhJI70K0S/bFbTzj+S4e/c2HFggXT8Tr2v/KbpMcY07imG30xbaeet7EK8yraKSFEawQkJN7qLZQvktDFgupVFCoV9rtkz2p/mfJOAwZf1XvlfR0v9wOVZ5exhi1v6KPw2PTN3d4NETkknc+KtYwu3afWgBvEUjEmEjpE9NyEr+xqpd0g1Ii6JgQdT5iQgVPeFEfXdjPCENC/wNesW2i0aDEkUnWk2NR5MLI03AQKcbZMViVSIWgReZW+8GRmU9VkrZDFEMB8GCSqGSIb3DQEJFDESHhAAZgB1AG4AZwB5AHUAZQB0MCEGCSqGSIb3DQEJFTEUBBJUaW1lIDE3OTcxODc2NzAwNzAwggSxBgkqhkiG9w0BBwagggSiMIIEngIBADCCBJcGCSqGSIb3DQEHATBmBgkqhkiG9w0BBQ0wWTA4BgkqhkiG9w0BBQwwKwQU4sRxPM4O+OuM/sy+FqYAsYf8a8wCAicQAgEgMAwGCCqGSIb3DQIJBQAwHQYJYIZIAWUDBAEqBBCIT5V7/bdCxP730TO4LlRwgIIEIKxAqpvNvv+xK+c+L0QKmx7jMCUc/TpkKranTajBS/vw6A3cM4saodTb/KP4bPYhAhczFIqzf6/1CYsFNkmtCai1D2nG+/LJncWtoCOCDyGHREKUGU/9Uf0xDw8JWPNYMNZQSuX/2M3lN0AbRWsBcuGt/BM+HO8CyxkbmVJFVUUSO2+k1MCVE6xzQzB++41C09NLAsQCiaEkTV1/hML4mdKuhpW5zy2otqsZXc/RRRWlOA8HPy8jzEoVV1AwuYDemRO/RDYPGBN+YWiOnq5cen/bsGbV6HQSwKOGwn5xmW0hkGOnAxzDG6mkwBhnK4MQecxA8TflUC3ldj0AWvBbW0LTWvU1PkJQnPO515klecsS7hxXX8VgbuvkHyzxqLIRa3gL1uQdpAAThSVfWRVL+Iy/hPK3dZrzWRgQBMgahqAUrsifLXRrCEH/psT+FkgrGJIykKD1FF8iPI7u2gJa5a+Xd7JuouOtYsZr6DSwsjZxVqqkJV1lMQF4jz/A3mOcdtcRdcLsqhSVIRoqSwMu+0OCeifLyFTCYkTAWR93jCvicPzNXQ9L889DyA+sGAOzHD0/EE+XrC6XdTpM1TZCSwTg/OOn0W8zYUFfI+A2/Dts3bYRVqdlyIMDxXWBLuAVn+Qg2uKgtSIrtrvuysWrnggVmamJH4wysOlioUdSjikbYlKJaqG49y8GRDVjcWRuvxF4YkedAfpNGaafmqf02wBm92FnImTpjKNaIDDZJb5b936PsK4YF7MtYb8YE/RRPmFCTF3mAr1duy9hnLR6LeE/cwOWI3BtCDAVkQstvHsBhV/pPtaJe3qovgOU7IrtW3Uu4bLPAOdugFq/yjs/7QNzzw6YYk6k9RWUEgXn3Y1TFxjlNqRuPtbBpqQTFmF8QECu0qVkZHjnRNZb0H21cI2NmylbzvMl6t3eMqPS3mSl7c40F6kjBX4nFIhCXokw55h3ippSviNcnNpYaaBvAQNfE2UobXcZJ9TfidUkJTZyOHvQ9wScOP0a5vcPY2MHrw7aNK+gZGqkxfXMfoTxbQudUA+O7vc++kaw3JqKJ9oRyN28CNCW6d2TMugOoNs0pULwfE4gNEIQId8raSqZm64uNfoA4FlBTIjZfC8B5Qd650/OIzyqe8QlXLVeevqUpQHLzoRfQDKA+2N2cyf8m2qAqh63uSegPa9t+EU/uwdEVLKq1w7eSoKxBHMkcxgrc+WiH0sXJcfYNx05TJZjrTL7cxm+kBh3HzQtJznU1vkbBnbAdEqAiYIYYzbvS34oAjNCyM0/QYDPh1DbX1lDL994jWq/WL8x9eVI1vN0PfGg5z/5hqYGt3pPfASO1dKVcXezGxHzXdNfY7cVYJl/MIy5GArGmKGf02OaxH3xOsk6N7ARF/x8EPZVvwYf/zvKjTBNMDEwDQYJYIZIAWUDBAIBBQAEINmcTqtRjBB5mG7UZeegqKYj/YDqthx2Y0acidyKSuCmBBTTA/lQ3fmowZTb9leQtoiGc120PAICJxA="
-          os.makedirs("app", exist_ok=True)
-          with open("app/release.keystore", "wb") as kf:
-              kf.write(base64.b64decode(KS_B64))
-
-          for d in ["drawable", "mipmap-hdpi", "mipmap-xhdpi", "mipmap-xxhdpi", "mipmap-xxxhdpi"]:
-              os.makedirs(f"app/src/main/res/{d}", exist_ok=True)
-
-          icon = Image.new("RGBA", (512, 512), (16, 13, 10, 255))
-          dr = ImageDraw.Draw(icon)
-          dr.rounded_rectangle([18, 18, 494, 494], radius=110, fill=(22, 18, 14, 255), outline=(229, 195, 132, 255), width=14)
-          bars = [90, 170, 260, 190, 310, 220, 130]
-          for idx, bh in enumerate(bars):
-              cx = 116 + idx * 46
-              dr.rounded_rectangle([cx - 12, 256 - bh // 2, cx + 12, 256 + bh // 2], radius=12, fill=(246, 223, 178, 255))
-
-          for sz, folder in [(72, "mipmap-hdpi"), (96, "mipmap-xhdpi"), (144, "mipmap-xxhdpi"), (192, "mipmap-xxxhdpi")]:
-              icon.resize((sz, sz), Image.LANCZOS).save(f"app/src/main/res/{folder}/ic_launcher.png", "PNG")
-
-          banner = Image.new("RGBA", (320, 180), (16, 13, 10, 255))
-          bdr = ImageDraw.Draw(banner)
-          bdr.rounded_rectangle([3, 3, 316, 176], radius=18, outline=(229, 195, 132, 255), width=3)
-          ic_s = icon.resize((104, 104), Image.LANCZOS)
-          banner.paste(ic_s, (108, 38), ic_s)
-          banner.save("app/src/main/res/drawable/tv_banner.png", "PNG")
-
-          w("settings.gradle", """
+          cat << 'EOF' > bozz_tv_app/settings.gradle
           pluginManagement {
-              repositories { google(); mavenCentral(); gradlePluginPortal() }
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
           }
           dependencyResolutionManagement {
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories { google(); mavenCentral() }
+              repositories {
+                  google()
+                  mavenCentral()
+              }
           }
-          rootProject.name = "BozzSoundMasterpiece"
+          rootProject.name = "BozzSoundTV"
           include ':app'
-          """)
+          EOF
 
-          w("build.gradle", """
+          cat << 'EOF' > bozz_tv_app/build.gradle
           plugins {
               id 'com.android.application' version '8.2.2' apply false
           }
-          """)
+          EOF
 
-          w("gradle.properties", """
-          org.gradle.jvmargs=-Xmx3072m -Dfile.encoding=UTF-8
+          cat << 'EOF' > bozz_tv_app/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
-          """)
+          EOF
 
-          w("app/build.gradle", f"""
-          plugins {{
+          cat << 'EOF' > bozz_tv_app/app/build.gradle
+          plugins {
               id 'com.android.application'
-          }}
-          android {{
-              namespace 'com.fungyuet.bozzsound'
+          }
+          android {
+              namespace 'com.bozz.soundtv'
               compileSdk 34
 
-              defaultConfig {{
-                  applicationId "com.fungyuet.bozzsound"
+              defaultConfig {
+                  applicationId "com.bozz.soundtv"
                   minSdk 23
-                  targetSdk 28
-                  versionCode {VER_CODE}
-                  versionName "2.0-MASTERPIECE"
-              }}
-              signingConfigs {{
-                  release {{
-                      storeFile file("release.keystore")
-                      storePassword "fungyuet888"
-                      keyAlias "fungyuet"
-                      keyPassword "fungyuet888"
-                  }}
-              }}
-              buildTypes {{
-                  release {{
+                  targetSdk 34
+                  versionCode 41
+                  versionName "4.1"
+              }
+              buildTypes {
+                  release {
                       minifyEnabled false
-                      signingConfig signingConfigs.release
-                  }}
-              }}
-              compileOptions {{
-                  sourceCompatibility JavaVersion.VERSION_1_8
-                  targetCompatibility JavaVersion.VERSION_1_8
-              }}
-              lint {{
-                  checkReleaseBuilds false
-                  abortOnError false
-              }}
-          }}
-          dependencies {{
-              implementation 'com.google.zxing:core:3.5.3'
-              implementation 'androidx.core:core:1.9.0'
-              implementation 'androidx.media3:media3-exoplayer:1.2.1'
-              implementation 'androidx.media3:media3-exoplayer-hls:1.2.1'
-              implementation 'androidx.media3:media3-ui:1.2.1'
-          }}
-          """)
+                      signingConfig signingConfigs.debug
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+          }
+          EOF
 
-          w("app/src/main/AndroidManifest.xml", """
+          cat << 'EOF' > bozz_tv_app/app/src/main/res/values/styles.xml
+          <resources>
+              <style name="Theme.BozzTV" parent="Theme.AppCompat.NoActionBar">
+                  <item name="android:windowFullscreen">true</item>
+                  <item name="android:windowBackground">@android:color/black</item>
+                  <item name="android:keepScreenOn">true</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > bozz_tv_app/app/src/main/res/drawable/ic_banner.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="320dp"
+              android:height="180dp"
+              android:viewportWidth="320"
+              android:viewportHeight="180">
+              <path android:fillColor="#1A1511" android:pathData="M0,0h320v180h-320z"/>
+              <path android:fillColor="#D5AE6A" android:pathData="M135,55h50v70h-50z"/>
+          </vector>
+          EOF
+
+          cat << 'EOF' > bozz_tv_app/app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
-              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
 
               <uses-feature android:name="android.software.leanback" android:required="false" />
               <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+              <queries>
+                  <package android:name="com.teamsmart.videomanager.tv" />
+                  <package android:name="org.smarttube.stable" />
+                  <package android:name="com.liskovsoft.smarttubetv.beta" />
+              </queries>
+
               <application
                   android:allowBackup="true"
-                  android:label="Bozz Sound KTV"
-                  android:icon="@mipmap/ic_launcher"
-                  android:roundIcon="@mipmap/ic_launcher"
-                  android:banner="@drawable/tv_banner"
-                  android:usesCleartextTraffic="true"
-                  android:requestLegacyExternalStorage="true"
+                  android:banner="@drawable/ic_banner"
                   android:hardwareAccelerated="true"
-                  android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+                  android:label="Bozz Sound V4.1"
+                  android:theme="@style/Theme.BozzTV"
+                  android:usesCleartextTraffic="true">
 
                   <activity
                       android:name=".MainActivity"
                       android:configChanges="orientation|screenSize|keyboardHidden|navigation"
                       android:exported="true"
-                      android:keepScreenOn="true"
                       android:launchMode="singleTask"
                       android:screenOrientation="landscape">
                       <intent-filter>
@@ -178,1058 +153,987 @@ jobs:
                   </activity>
               </application>
           </manifest>
-          """)
+          EOF
 
-          w("app/src/main/java/com/fungyuet/bozzsound/QrHelper.java", r"""
-          package com.fungyuet.bozzsound;
+          cat << 'EOF' > bozz_tv_app/app/src/main/java/com/bozz/soundtv/MainActivity.java
+          package com.bozz.soundtv;
 
-          import android.graphics.Bitmap;
-          import android.graphics.Color;
-          import com.google.zxing.BarcodeFormat;
-          import com.google.zxing.EncodeHintType;
-          import com.google.zxing.common.BitMatrix;
-          import com.google.zxing.qrcode.QRCodeWriter;
-          import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
-          import java.util.EnumMap;
-          import java.util.Map;
-
-          public class QrHelper {
-              public static Bitmap make(String text, int px) {
-                  try {
-                      Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
-                      hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
-                      hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
-                      hints.put(EncodeHintType.MARGIN, 1);
-                      BitMatrix m = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, px, px, hints);
-                      int w = m.getWidth(), h = m.getHeight();
-                      int[] p = new int[w * h];
-                      for (int y = 0; y < h; y++) {
-                          for (int x = 0; x < w; x++) {
-                              p[y * w + x] = m.get(x, y) ? Color.parseColor("#14100C") : Color.WHITE;
-                          }
-                      }
-                      Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                      b.setPixels(p, 0, w, 0, 0, w, h);
-                      return b;
-                  } catch (Exception e) {
-                      return null;
-                  }
-              }
-          }
-          """)
-
-          w("app/src/main/java/com/fungyuet/bozzsound/KtvVocalAudioProcessor.java", r"""
-          package com.fungyuet.bozzsound;
-
-          import androidx.annotation.NonNull;
-          import androidx.media3.common.C;
-          import androidx.media3.common.audio.AudioProcessor;
-          import androidx.media3.common.audio.BaseAudioProcessor;
-          import androidx.media3.common.util.UnstableApi;
-
-          import java.nio.ByteBuffer;
-
-          @UnstableApi
-          public class KtvVocalAudioProcessor extends BaseAudioProcessor {
-              private volatile int channelMode = 0;
-              private final float[] liveBands = new float[48];
-
-              public void setChannelMode(int mode) {
-                  this.channelMode = mode;
-              }
-
-              public float[] getLiveBands() {
-                  return liveBands;
-              }
-
-              @NonNull
-              @Override
-              public AudioFormat onConfigure(@NonNull AudioFormat inputAudioFormat) throws UnhandledAudioFormatException {
-                  if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT) {
-                      throw new UnhandledAudioFormatException(inputAudioFormat);
-                  }
-                  return inputAudioFormat;
-              }
-
-              @Override
-              public void queueInput(@NonNull ByteBuffer inputBuffer) {
-                  int remaining = inputBuffer.remaining();
-                  if (remaining == 0) return;
-
-                  ByteBuffer out = replaceOutputBuffer(remaining);
-                  int ch = inputAudioFormat.channelCount;
-                  int mode = this.channelMode;
-
-                  if (ch == 2) {
-                      int samplePairs = remaining / 4;
-                      int stride = Math.max(1, samplePairs / 48);
-                      int bandIdx = 0, stepCnt = 0;
-                      long sumAbs = 0;
-
-                      while (inputBuffer.remaining() >= 4) {
-                          short left = inputBuffer.getShort();
-                          short right = inputBuffer.getShort();
-                          short outL = left, outR = right;
-
-                          if (mode == 1) {
-                              outL = right;
-                              outR = right;
-                          } else if (mode == 2) {
-                              outL = left;
-                              outR = left;
-                          } else if (mode == 3) {
-                              int diff = (int) left - (int) right;
-                              short clean = (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, diff));
-                              outL = clean;
-                              outR = clean;
-                          }
-
-                          out.putShort(outL);
-                          out.putShort(outR);
-
-                          sumAbs += (Math.abs((int) outL) + Math.abs((int) outR)) / 2;
-                          stepCnt++;
-                          if (stepCnt >= stride && bandIdx < 48) {
-                              float norm = Math.min(1.0f, (sumAbs / (float) stepCnt) / 11000.0f);
-                              liveBands[bandIdx] = liveBands[bandIdx] * 0.62f + norm * 0.38f;
-                              bandIdx++;
-                              stepCnt = 0;
-                              sumAbs = 0;
-                          }
-                      }
-                  } else {
-                      out.put(inputBuffer);
-                  }
-                  out.flip();
-              }
-          }
-          """)
-
-          w("app/src/main/java/com/fungyuet/bozzsound/AcousticWaveView.java", r"""
-          package com.fungyuet.bozzsound;
-
+          import android.annotation.SuppressLint;
           import android.content.Context;
-          import android.graphics.Canvas;
-          import android.graphics.Color;
-          import android.graphics.LinearGradient;
-          import android.graphics.Paint;
-          import android.graphics.Path;
-          import android.graphics.RectF;
-          import android.graphics.Shader;
-          import android.view.View;
-
-          public class AcousticWaveView extends View {
-              private int waveStyle = 1;
-              private float phase = 0f;
-              private float[] realBands = null;
-
-              private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-              private final Path wavePath = new Path();
-              private final RectF capsuleRect = new RectF();
-              private int lastW = 0, lastH = 0;
-
-              public AcousticWaveView(Context context) {
-                  super(context);
-                  strokePaint.setStyle(Paint.Style.STROKE);
-                  strokePaint.setStrokeCap(Paint.Cap.ROUND);
-                  fillPaint.setStyle(Paint.Style.FILL);
-              }
-
-              public void setWaveStyle(int style) {
-                  this.waveStyle = Math.max(1, Math.min(9, style));
-              }
-
-              public void bindLiveAudioBands(float[] bands) {
-                  this.realBands = bands;
-              }
-
-              private void ensureShaders(int w, int h) {
-                  if (w == lastW && h == lastH) return;
-                  lastW = w; lastH = h;
-                  LinearGradient luxGrad = new LinearGradient(
-                          w * 0.08f, h * 0.35f, w * 0.92f, h * 0.78f,
-                          new int[]{
-                              Color.parseColor("#38BDF8"),
-                              Color.parseColor("#F6DFB2"),
-                              Color.parseColor("#D4AF37"),
-                              Color.parseColor("#A855F7")
-                          },
-                          new float[]{0f, 0.38f, 0.68f, 1f},
-                          Shader.TileMode.CLAMP
-                  );
-                  strokePaint.setShader(luxGrad);
-                  fillPaint.setShader(luxGrad);
-              }
-
-              private float bandAt(int i, int total) {
-                  float live = 0f;
-                  if (realBands != null && realBands.length > 0) {
-                      live = realBands[Math.abs(i) % realBands.length];
-                  }
-                  if (live > 0.035f) {
-                      float env = 1.0f - Math.abs(i - total / 2f) / (total * 0.75f);
-                      return Math.min(1.0f, live * 1.25f * Math.max(0.35f, env));
-                  }
-                  float env = 1.0f - Math.abs(i - total / 2f) / (total * 0.68f);
-                  float v = (float) (Math.sin(phase * 1.8f + i * 0.32f) * 0.32f
-                          + Math.cos(phase * 1.15f - i * 0.21f) * 0.24f + 0.44f);
-                  return Math.max(0.05f, v * Math.max(0.18f, env));
-              }
-
-              @Override
-              protected void onDraw(Canvas canvas) {
-                  super.onDraw(canvas);
-                  int w = getWidth(), h = getHeight();
-                  if (w <= 0 || h <= 0) return;
-                  ensureShaders(w, h);
-
-                  phase += 0.036f;
-                  float cy = h * 0.63f;
-                  int bars = 48;
-
-                  if (waveStyle == 1 || waveStyle == 6) {
-                      for (int layer = 0; layer < 2; layer++) {
-                          wavePath.reset();
-                          wavePath.moveTo(0, h);
-                          float prevX = 0, prevY = cy;
-                          for (int i = 0; i <= bars; i++) {
-                              float x = (i / (float) bars) * w;
-                              float amp = bandAt(i + layer * 6, bars) * (waveStyle == 6 ? h * 0.22f : h * 0.17f);
-                              float y = cy - amp * (layer == 0 ? 1f : -0.52f);
-                              if (i == 0) wavePath.lineTo(x, y);
-                              else wavePath.quadTo(prevX, prevY, (prevX + x) * 0.5f, (prevY + y) * 0.5f);
-                              prevX = x; prevY = y;
-                          }
-                          wavePath.lineTo(w, prevY);
-                          wavePath.lineTo(w, h);
-                          wavePath.close();
-
-                          fillPaint.setAlpha(layer == 0 ? 75 : 42);
-                          canvas.drawPath(wavePath, fillPaint);
-                          strokePaint.setStrokeWidth(layer == 0 ? 4.5f : 2.5f);
-                          strokePaint.setAlpha(layer == 0 ? 240 : 165);
-                          canvas.drawPath(wavePath, strokePaint);
-                      }
-                  } else if (waveStyle == 2) {
-                      float span = w * 0.78f, sx = w * 0.11f, step = span / bars;
-                      fillPaint.setAlpha(235);
-                      for (int i = 0; i < bars; i++) {
-                          float bh = Math.max(18f, bandAt(i, bars) * h * 0.28f);
-                          float left = sx + i * step;
-                          float bw = step * 0.56f;
-                          capsuleRect.set(left, cy - bh * 0.5f, left + bw, cy + bh * 0.5f);
-                          canvas.drawRoundRect(capsuleRect, bw * 0.5f, bw * 0.5f, fillPaint);
-                      }
-                  } else if (waveStyle == 3 || waveStyle == 5) {
-                      int lines = (waveStyle == 3) ? 5 : 3;
-                      for (int l = 0; l < lines; l++) {
-                          wavePath.reset();
-                          for (int x = 0; x <= w; x += 18) {
-                              float ratio = x / (float) w;
-                              float env = (float) Math.sin(ratio * Math.PI);
-                              float audioBoost = 0.55f + bandAt((int) (ratio * bars), bars) * 0.85f;
-                              float y = cy + (float) Math.sin(x * 0.0075f + phase * (1.4f + l * 0.35f) + l * 0.9f)
-                                      * (h * 0.14f) * env * audioBoost;
-                              if (x == 0) wavePath.moveTo(x, y);
-                              else wavePath.lineTo(x, y);
-                          }
-                          strokePaint.setStrokeWidth(waveStyle == 3 ? (5.0f - l * 0.6f) : 2.6f);
-                          strokePaint.setAlpha(235 - l * 38);
-                          canvas.drawPath(wavePath, strokePaint);
-                      }
-                  } else if (waveStyle == 7) {
-                      int cols = 34;
-                      float sx = w * 0.11f, step = (w * 0.78f) / cols;
-                      fillPaint.setAlpha(225);
-                      for (int i = 0; i < cols; i++) {
-                          int cnt = Math.max(1, Math.round(bandAt(i, cols) * 11f));
-                          for (int b = -cnt; b <= cnt; b++) {
-                              float top = cy + b * 16f;
-                              capsuleRect.set(sx + i * step, top, sx + i * step + step * 0.68f, top + 10f);
-                              canvas.drawRoundRect(capsuleRect, 3f, 3f, fillPaint);
-                          }
-                      }
-                  } else if (waveStyle == 8) {
-                      int cols = 38;
-                      float sx = w * 0.11f, step = (w * 0.78f) / cols;
-                      fillPaint.setAlpha(235);
-                      for (int i = 0; i < cols; i++) {
-                          int cnt = Math.max(1, Math.round(bandAt(i, cols) * 10f));
-                          for (int b = -cnt; b <= cnt; b++) {
-                              canvas.drawCircle(sx + i * step, cy + b * 17f, 4.8f, fillPaint);
-                          }
-                      }
-                  } else {
-                      int cnt = 68;
-                      float sx = w * 0.09f, step = (w * 0.82f) / cnt;
-                      strokePaint.setStrokeWidth(waveStyle == 4 ? 3.2f : 5.5f);
-                      strokePaint.setAlpha(235);
-                      for (int i = 0; i < cnt; i++) {
-                          float amp = Math.max(8f, bandAt(i, cnt) * h * 0.22f);
-                          float x = sx + i * step;
-                          canvas.drawLine(x, cy - amp, x, cy + amp, strokePaint);
-                      }
-                  }
-
-                  postInvalidateOnAnimation();
-              }
-          }
-          """)
-
-          w("app/src/main/java/com/fungyuet/bozzsound/MainActivity.java", r"""
-          package com.fungyuet.bozzsound;
-
-          import android.Manifest;
-          import android.app.Activity;
-          import android.content.pm.PackageManager;
-          import android.graphics.Bitmap;
-          import android.graphics.Color;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.GradientDrawable;
+          import android.content.Intent;
+          import android.media.AudioManager;
           import android.net.Uri;
           import android.os.Build;
           import android.os.Bundle;
-          import android.os.Environment;
-          import android.os.Handler;
-          import android.os.Looper;
-          import android.util.TypedValue;
-          import android.view.Gravity;
           import android.view.KeyEvent;
           import android.view.View;
           import android.view.WindowManager;
+          import android.webkit.CookieManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
-          import android.widget.FrameLayout;
-          import android.widget.ImageView;
-          import android.widget.LinearLayout;
-          import android.widget.TextView;
-          import android.widget.Toast;
-
-          import androidx.annotation.NonNull;
-          import androidx.media3.common.C;
-          import androidx.media3.common.MediaItem;
-          import androidx.media3.common.PlaybackException;
-          import androidx.media3.common.Player;
-          import androidx.media3.common.TrackSelectionOverride;
-          import androidx.media3.common.Tracks;
-          import androidx.media3.common.util.UnstableApi;
-          import androidx.media3.exoplayer.DefaultRenderersFactory;
-          import androidx.media3.exoplayer.ExoPlayer;
-          import androidx.media3.exoplayer.audio.AudioSink;
-          import androidx.media3.exoplayer.audio.DefaultAudioSink;
-          import androidx.media3.ui.AspectRatioFrameLayout;
-          import androidx.media3.ui.PlayerView;
-
-          import org.json.JSONArray;
-          import org.json.JSONObject;
-
-          import java.io.BufferedReader;
+          import androidx.appcompat.app.AppCompatActivity;
           import java.io.File;
-          import java.io.InputStreamReader;
-          import java.io.OutputStream;
-          import java.net.HttpURLConnection;
-          import java.net.URL;
-          import java.net.URLEncoder;
-          import java.nio.charset.StandardCharsets;
+          import java.net.Inet4Address;
+          import java.net.InetAddress;
+          import java.net.NetworkInterface;
           import java.util.ArrayList;
-          import java.util.HashMap;
+          import java.util.Enumeration;
           import java.util.List;
-          import java.util.Map;
 
-          @UnstableApi
-          public class MainActivity extends Activity {
+          public class MainActivity extends AppCompatActivity {
+              private WebView webView;
+              private AudioManager audioManager;
 
-              private static final String API_BASE = "https://fy9999.top/bozz_sound.php";
-              private static final String BOX_CODE = "sky_bar";
-
-              private final Handler uiHandler = new Handler(Looper.getMainLooper());
-              private ExoPlayer exoPlayer;
-              private KtvVocalAudioProcessor vocalProcessor;
-
-              private FrameLayout rootStage;
-              private PlayerView playerView;
-              private WebView ytWebView;
-              private AcousticWaveView waveView;
-              private LinearLayout centerTitleBox;
-              private TextView tvHeroTitle;
-              private TextView tvHeroSub;
-              private TextView tvNowPlayingPill;
-              private TextView tvVocalNextPill;
-              private TextView tvLocalBadge;
-              private TextView tvCheerOverlay;
-              private LinearLayout qrCardBox;
-
-              private volatile boolean activePolling = false;
-              private int currentQueueId = 0;
-              private int currentWaveStyle = 1;
-              private String currentVocalMode = "orig";
-              private String localBaseUrl = "http://127.0.0.1:8080/ktv/";
-              private long lastCmdSeq = 0;
-              private long lastBackPressMs = 0;
-
-              private final Map<String, File> localMediaIndex = new HashMap<>();
-
-              private final Runnable pollTask = new Runnable() {
-                  @Override
-                  public void run() {
-                      if (!activePolling) return;
-                      pollStaticMailboxAsync();
-                      uiHandler.postDelayed(this, 1000);
-                  }
-              };
-
+              @SuppressLint("SetJavaScriptEnabled")
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
-                          | WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                  hideSystemBars();
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  hideSystemUI();
 
-                  requestStoragePermIfNeeded();
-                  buildMasterpieceStageUi();
-                  initExoHardwareEngine();
-                  scanLocalAndUsbStorageAsync(true);
-              }
+                  audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                  webView = new WebView(this);
+                  setContentView(webView);
 
-              private void hideSystemBars() {
-                  getWindow().getDecorView().setSystemUiVisibility(
-                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                                  | View.SYSTEM_UI_FLAG_FULLSCREEN
-                                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-              }
-
-              private void requestStoragePermIfNeeded() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                      if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                          requestPermissions(new String[]{
-                                  Manifest.permission.READ_EXTERNAL_STORAGE,
-                                  Manifest.permission.WRITE_EXTERNAL_STORAGE
-                          }, 101);
-                      }
-                  }
-              }
-
-              @Override
-              public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-                  scanLocalAndUsbStorageAsync(true);
-              }
-
-              private void initExoHardwareEngine() {
-                  vocalProcessor = new KtvVocalAudioProcessor();
-                  waveView.bindLiveAudioBands(vocalProcessor.getLiveBands());
-
-                  DefaultRenderersFactory rf = new DefaultRenderersFactory(this) {
-                      @Override
-                      protected AudioSink buildAudioSink(@NonNull android.content.Context context,
-                                                         boolean enableFloatOutput,
-                                                         boolean enableAudioTrackPlaybackParams) {
-                          return new DefaultAudioSink.Builder(context)
-                                  .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[]{vocalProcessor})
-                                  .build();
-                      }
-                  };
-                  rf.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER);
-
-                  exoPlayer = new ExoPlayer.Builder(this, rf).build();
-                  playerView.setPlayer(exoPlayer);
-                  playerView.setUseController(false);
-                  playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
-
-                  exoPlayer.addListener(new Player.Listener() {
-                      @Override
-                      public void onPlaybackStateChanged(int state) {
-                          if (state == Player.STATE_ENDED) {
-                              postControlAsync("queue_op", "op=next");
-                          }
-                      }
-
-                      @Override
-                      public void onTracksChanged(@NonNull Tracks tracks) {
-                          applyVocalModeHardware(currentVocalMode);
-                      }
-
-                      @Override
-                      public void onPlayerError(@NonNull PlaybackException error) {
-                          playerView.setVisibility(View.GONE);
-                          waveView.setVisibility(View.VISIBLE);
-                          centerTitleBox.setVisibility(View.VISIBLE);
-                      }
-                  });
-              }
-
-              private void scanLocalAndUsbStorageAsync(final boolean autoPushToCloud) {
-                  new Thread(() -> {
-                      try {
-                          File defaultDir = new File(Environment.getExternalStorageDirectory(), "BozzKTV");
-                          if (!defaultDir.exists()) defaultDir.mkdirs();
-                      } catch (Throwable ignored) {}
-
-                      Map<String, File> found = new HashMap<>();
-                      List<String> syncLines = new ArrayList<>();
-
-                      String[] roots = {
-                              new File(Environment.getExternalStorageDirectory(), "BozzKTV").getAbsolutePath(),
-                              new File(Environment.getExternalStorageDirectory(), "KTV").getAbsolutePath(),
-                              new File(Environment.getExternalStorageDirectory(), "Movies/KTV").getAbsolutePath(),
-                              "/mnt/usb", "/mnt/media_rw", "/storage"
-                      };
-                      for (String r : roots) {
-                          File d = new File(r);
-                          if (d.exists() && d.canRead()) {
-                              walkMediaFiles(d, found, syncLines, 0);
-                          }
-                      }
-
-                      synchronized (localMediaIndex) {
-                          localMediaIndex.clear();
-                          localMediaIndex.putAll(found);
-                      }
-
-                      final int totalLocal = found.size();
-                      uiHandler.post(() -> tvLocalBadge.setText("📀 本机高速曲库已就绪: " + totalLocal + " 首 (目录: /sdcard/BozzKTV 或 U盘)"));
-
-                      if (autoPushToCloud && !syncLines.isEmpty()) {
-                          StringBuilder sb = new StringBuilder();
-                          for (int i = 0; i < Math.min(syncLines.size(), 500); i++) {
-                              sb.append(syncLines.get(i)).append("\n");
-                          }
-                          try {
-                              String body = "box=" + URLEncoder.encode(BOX_CODE, "UTF-8")
-                                      + "&sync_only_new=1&lines=" + URLEncoder.encode(sb.toString(), "UTF-8");
-                              postRaw(API_BASE + "?ajax=batch_add_local", body);
-                          } catch (Exception ignored) {}
-                      }
-                  }).start();
-              }
-
-              private void walkMediaFiles(File dir, Map<String, File> map, List<String> lines, int depth) {
-                  if (depth > 3 || map.size() >= 5000) return;
-                  String pathLow = dir.getAbsolutePath().toLowerCase();
-                  if (depth > 0 && (pathLow.contains("/android/data") || pathLow.contains("/android/obb") || pathLow.endsWith("/emulated"))) {
-                      if (!pathLow.contains("bozzktv") && !pathLow.contains("/ktv")) return;
-                  }
-                  File[] list = dir.listFiles();
-                  if (list == null) return;
-                  for (File f : list) {
-                      if (f.isHidden()) continue;
-                      if (f.isDirectory()) {
-                          String dn = f.getName().toLowerCase();
-                          if (depth == 0 || dn.contains("ktv") || dn.contains("bozz") || dn.contains("music") || dn.contains("mv") || depth <= 2) {
-                              walkMediaFiles(f, map, lines, depth + 1);
-                          }
-                      } else {
-                          String fn = f.getName();
-                          String low = fn.toLowerCase();
-                          if (low.endsWith(".mp4") || low.endsWith(".mkv") || low.endsWith(".mpg")
-                                  || low.endsWith(".webm") || low.endsWith(".mp3") || low.endsWith(".flac") || low.endsWith(".wav")) {
-                              if (!map.containsKey(low)) {
-                                  map.put(low, f);
-                                  lines.add(fn);
-                              }
-                          }
-                      }
-                  }
-              }
-
-              private void buildMasterpieceStageUi() {
-                  rootStage = new FrameLayout(this);
-                  rootStage.setBackgroundColor(Color.parseColor("#060504"));
-
-                  playerView = new PlayerView(this);
-                  playerView.setBackgroundColor(Color.BLACK);
-                  playerView.setVisibility(View.GONE);
-                  rootStage.addView(playerView, new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-
-                  ytWebView = new WebView(this);
-                  ytWebView.setBackgroundColor(Color.BLACK);
-                  ytWebView.setVisibility(View.GONE);
-                  WebSettings ws = ytWebView.getSettings();
+                  WebSettings ws = webView.getSettings();
                   ws.setJavaScriptEnabled(true);
                   ws.setDomStorageEnabled(true);
+                  ws.setDatabaseEnabled(true);
                   ws.setMediaPlaybackRequiresUserGesture(false);
-                  ytWebView.setWebViewClient(new WebViewClient());
-                  rootStage.addView(ytWebView, new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  ws.setAllowFileAccess(true);
+                  ws.setAllowContentAccess(true);
+                  ws.setAllowUniversalAccessFromFileURLs(true);
+                  ws.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                  ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+                  ws.setUserAgentString("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36");
 
-                  waveView = new AcousticWaveView(this);
-                  rootStage.addView(waveView, new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+                  CookieManager.getInstance().setAcceptCookie(true);
+                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true);
 
-                  centerTitleBox = new LinearLayout(this);
-                  centerTitleBox.setOrientation(LinearLayout.VERTICAL);
-                  centerTitleBox.setGravity(Gravity.CENTER_HORIZONTAL);
-                  FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-                  cLp.topMargin = dp(125);
+                  webView.setBackgroundColor(0xFF0A0806);
+                  webView.setWebChromeClient(new WebChromeClient());
+                  webView.setWebViewClient(new WebViewClient());
+                  webView.addJavascriptInterface(new TvNativeBridge(), "BozzNative");
 
-                  tvHeroTitle = new TextView(this);
-                  tvHeroTitle.setText("FUNG YUET SKY BAR");
-                  tvHeroTitle.setTextColor(Color.parseColor("#F6DFB2"));
-                  tvHeroTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 44);
-                  tvHeroTitle.setTypeface(Typeface.SERIF, Typeface.BOLD);
-                  tvHeroTitle.setLetterSpacing(0.12f);
-                  tvHeroTitle.setGravity(Gravity.CENTER);
-                  tvHeroTitle.setShadowLayer(24f, 0f, 8f, Color.BLACK);
-
-                  tvHeroSub = new TextView(this);
-                  tvHeroSub.setText("BOZZ SOUND  ·  MASTERPIECE ACOUSTIC STAGE");
-                  tvHeroSub.setTextColor(Color.parseColor("#D6C3A5"));
-                  tvHeroSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                  tvHeroSub.setLetterSpacing(0.20f);
-                  tvHeroSub.setPadding(0, dp(10), 0, 0);
-                  tvHeroSub.setGravity(Gravity.CENTER);
-
-                  centerTitleBox.addView(tvHeroTitle);
-                  centerTitleBox.addView(tvHeroSub);
-                  rootStage.addView(centerTitleBox, cLp);
-
-                  LinearLayout topBar = new LinearLayout(this);
-                  topBar.setOrientation(LinearLayout.HORIZONTAL);
-                  topBar.setGravity(Gravity.CENTER_VERTICAL);
-                  FrameLayout.LayoutParams tbLp = new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-                  tbLp.setMargins(dp(34), dp(24), dp(34), 0);
-
-                  tvNowPlayingPill = makeLuxuryPill("BOZZ SOUND  |  ✨ 欢迎莅临枫悦天空吧 · iPad / 手机扫码即刻点歌");
-                  tvVocalNextPill = makeLuxuryPill("🎤 原唱  ·  下一首：等待点歌");
-
-                  LinearLayout.LayoutParams leftW = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-                  LinearLayout leftWrap = new LinearLayout(this);
-                  leftWrap.addView(tvNowPlayingPill);
-                  topBar.addView(leftWrap, leftW);
-                  topBar.addView(tvVocalNextPill);
-                  rootStage.addView(topBar, tbLp);
-
-                  tvLocalBadge = new TextView(this);
-                  tvLocalBadge.setText("📀 正在检索本机与 USB 3.0 高速曲库...");
-                  tvLocalBadge.setTextColor(Color.parseColor("#B8A68A"));
-                  tvLocalBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-                  tvLocalBadge.setPadding(dp(16), dp(7), dp(16), dp(7));
-                  GradientDrawable hintBg = new GradientDrawable();
-                  hintBg.setColor(Color.parseColor("#B8120E0A"));
-                  hintBg.setCornerRadius(999f);
-                  hintBg.setStroke(1, Color.parseColor("#55E5C384"));
-                  tvLocalBadge.setBackground(hintBg);
-                  FrameLayout.LayoutParams lbLp = new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-                  lbLp.gravity = Gravity.BOTTOM | Gravity.START;
-                  lbLp.setMargins(dp(34), 0, 0, dp(26));
-                  rootStage.addView(tvLocalBadge, lbLp);
-
-                  qrCardBox = new LinearLayout(this);
-                  qrCardBox.setOrientation(LinearLayout.VERTICAL);
-                  qrCardBox.setGravity(Gravity.CENTER);
-                  qrCardBox.setPadding(dp(12), dp(12), dp(12), dp(10));
-                  GradientDrawable qrBg = new GradientDrawable();
-                  qrBg.setColor(Color.parseColor("#D914100C"));
-                  qrBg.setCornerRadius(dp(16));
-                  qrBg.setStroke(2, Color.parseColor("#AAEBCA8A"));
-                  qrCardBox.setBackground(qrBg);
-
-                  ImageView ivQr = new ImageView(this);
-                  Bitmap qrBmp = QrHelper.make(API_BASE + "?box=" + BOX_CODE, 240);
-                  if (qrBmp != null) ivQr.setImageBitmap(qrBmp);
-                  qrCardBox.addView(ivQr, new LinearLayout.LayoutParams(dp(98), dp(98)));
-
-                  TextView qrCap = new TextView(this);
-                  qrCap.setText("📱 扫码点歌 / 控台");
-                  qrCap.setTextColor(Color.parseColor("#F6DFB2"));
-                  qrCap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
-                  qrCap.setTypeface(Typeface.DEFAULT_BOLD);
-                  qrCap.setPadding(0, dp(6), 0, 0);
-                  qrCardBox.addView(qrCap);
-
-                  FrameLayout.LayoutParams qrLp = new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-                  qrLp.gravity = Gravity.BOTTOM | Gravity.END;
-                  qrLp.setMargins(0, 0, dp(34), dp(26));
-                  rootStage.addView(qrCardBox, qrLp);
-
-                  tvCheerOverlay = new TextView(this);
-                  tvCheerOverlay.setTextColor(Color.parseColor("#FFF2D6"));
-                  tvCheerOverlay.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34);
-                  tvCheerOverlay.setTypeface(Typeface.DEFAULT_BOLD);
-                  tvCheerOverlay.setPadding(dp(34), dp(14), dp(34), dp(14));
-                  GradientDrawable chBg = new GradientDrawable();
-                  chBg.setColor(Color.parseColor("#E018130E"));
-                  chBg.setCornerRadius(999f);
-                  chBg.setStroke(3, Color.parseColor("#F6DFB2"));
-                  tvCheerOverlay.setBackground(chBg);
-                  tvCheerOverlay.setVisibility(View.GONE);
-                  FrameLayout.LayoutParams chLp = new FrameLayout.LayoutParams(
-                          FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
-                  chLp.gravity = Gravity.CENTER;
-                  rootStage.addView(tvCheerOverlay, chLp);
-
-                  setContentView(rootStage);
+                  // 使用 https://fy9999.top 作为基准 Origin 加载内置舞台，解决 YouTube IFrame 嵌入 Referer 校验！
+                  String html = readAssetHtml();
+                  webView.loadDataWithBaseURL("https://fy9999.top/", html, "text/html", "UTF-8", null);
               }
 
-              private TextView makeLuxuryPill(String txt) {
-                  TextView tv = new TextView(this);
-                  tv.setText(txt);
-                  tv.setTextColor(Color.parseColor("#FAF5EC"));
-                  tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-                  tv.setTypeface(Typeface.DEFAULT_BOLD);
-                  tv.setPadding(dp(20), dp(9), dp(20), dp(9));
-                  GradientDrawable gd = new GradientDrawable();
-                  gd.setColor(Color.parseColor("#CC14100C"));
-                  gd.setCornerRadius(999f);
-                  gd.setStroke(2, Color.parseColor("#88E5C384"));
-                  tv.setBackground(gd);
-                  return tv;
-              }
-
-              private int dp(float v) {
-                  return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
-              }
-
-              private void applyVocalModeHardware(String mode) {
-                  currentVocalMode = "acc".equals(mode) ? "acc" : ("phase".equals(mode) ? "phase" : "orig");
-                  if (exoPlayer == null || vocalProcessor == null) return;
-
-                  Tracks tracks = exoPlayer.getCurrentTracks();
-                  List<Tracks.Group> audioGroups = new ArrayList<>();
-                  for (Tracks.Group g : tracks.getGroups()) {
-                      if (g.getType() == C.TRACK_TYPE_AUDIO && g.length > 0) {
-                          audioGroups.add(g);
-                      }
-                  }
-
-                  if (audioGroups.size() >= 2) {
-                      int targetIdx = "orig".equals(currentVocalMode) ? 0 : 1;
-                      Tracks.Group chosen = audioGroups.get(Math.min(targetIdx, audioGroups.size() - 1));
-                      exoPlayer.setTrackSelectionParameters(
-                              exoPlayer.getTrackSelectionParameters()
-                                      .buildUpon()
-                                      .setOverrideForType(new TrackSelectionOverride(chosen.getMediaTrackGroup(), 0))
-                                      .build());
-                      vocalProcessor.setChannelMode(0);
-                  } else {
-                      if ("acc".equals(currentVocalMode)) vocalProcessor.setChannelMode(1);
-                      else if ("phase".equals(currentVocalMode)) vocalProcessor.setChannelMode(3);
-                      else vocalProcessor.setChannelMode(0);
+              private String readAssetHtml() {
+                  try (java.io.InputStream is = getAssets().open("tv_stage.html")) {
+                      byte[] buf = new byte[is.available()];
+                      is.read(buf);
+                      return new String(buf, java.nio.charset.StandardCharsets.UTF_8);
+                  } catch (Exception e) {
+                      return "<h1 style='color:white'>Stage Error</h1>";
                   }
               }
 
-              private void startQueueItemPlayback(JSONObject cur) {
-                  if (cur == null) {
-                      currentQueueId = 0;
-                      exoPlayer.stop();
-                      exoPlayer.clearMediaItems();
-                      playerView.setVisibility(View.GONE);
-                      ytWebView.loadUrl("about:blank");
-                      ytWebView.setVisibility(View.GONE);
-                      waveView.setVisibility(View.VISIBLE);
-                      centerTitleBox.setVisibility(View.VISIBLE);
-                      tvHeroTitle.setText("FUNG YUET SKY BAR");
-                      tvHeroSub.setText("BOZZ SOUND  ·  MASTERPIECE ACOUSTIC STAGE");
-                      tvNowPlayingPill.setText("BOZZ SOUND  |  ✨ 欢迎莅临枫悦天空吧 · iPad / 手机扫码即刻点歌");
-                      return;
-                  }
-
-                  currentQueueId = cur.optInt("id", 0);
-                  String title = cur.optString("title", "未知曲目");
-                  String artist = cur.optString("artist", "Bozz Sound");
-                  String srcType = cur.optString("source_type", "local");
-                  String target = cur.optString("media_target", "").trim();
-                  boolean isPureMusic = cur.optInt("is_pure_music", 0) == 1
-                          || target.toLowerCase().matches(".*\\.(mp3|flac|wav|aac)$");
-
-                  File matchedLocal = findInLocalStorage(target);
-                  if (matchedLocal != null && matchedLocal.exists()) {
-                      ytWebView.loadUrl("about:blank");
-                      ytWebView.setVisibility(View.GONE);
-                      tvNowPlayingPill.setText("⚡ 本机秒播  |  🎙️ " + title + " — " + artist);
-
-                      if (isPureMusic) {
-                          playerView.setVisibility(View.GONE);
-                          waveView.setVisibility(View.VISIBLE);
-                          centerTitleBox.setVisibility(View.VISIBLE);
-                          tvHeroTitle.setText(title);
-                          tvHeroSub.setText("🎧 " + artist + "  ·  HI-FI LOCAL AUDIO");
-                      } else {
-                          centerTitleBox.setVisibility(View.GONE);
-                          waveView.setVisibility(View.GONE);
-                          playerView.setVisibility(View.VISIBLE);
-                      }
-
-                      exoPlayer.setMediaItem(MediaItem.fromUri(Uri.fromFile(matchedLocal)));
-                      exoPlayer.prepare();
-                      exoPlayer.play();
-                      applyVocalModeHardware(currentVocalMode);
-                      return;
-                  }
-
-                  if ("youtube".equals(srcType) && target.matches("^[a-zA-Z0-9_\\-]{11}$")) {
-                      exoPlayer.stop();
-                      playerView.setVisibility(View.GONE);
-                      waveView.setVisibility(View.GONE);
-                      centerTitleBox.setVisibility(View.GONE);
-                      ytWebView.setVisibility(View.VISIBLE);
-                      tvNowPlayingPill.setText("▶️ 云端直连  |  🎙️ " + title + " — " + artist);
-                      ytWebView.loadUrl("https://www.youtube.com/embed/" + target + "?autoplay=1&controls=0&rel=0");
-                      return;
-                  }
-
-                  ytWebView.loadUrl("about:blank");
-                  ytWebView.setVisibility(View.GONE);
-                  String finalUrl = target;
-                  if (!target.startsWith("http://") && !target.startsWith("https://") && !target.startsWith("file://")) {
-                      finalUrl = localBaseUrl.replaceAll("/+$", "") + "/" + target.replaceAll("^/+", "");
-                  }
-
-                  tvNowPlayingPill.setText("🌐 内网高速流  |  🎙️ " + title + " — " + artist);
-                  if (isPureMusic) {
-                      playerView.setVisibility(View.GONE);
-                      waveView.setVisibility(View.VISIBLE);
-                      centerTitleBox.setVisibility(View.VISIBLE);
-                      tvHeroTitle.setText(title);
-                      tvHeroSub.setText("🎧 " + artist);
-                  } else {
-                      tvHeroTitle.setText(title);
-                      tvHeroSub.setText("🎤 " + artist + "  ·  放入 /sdcard/BozzKTV/" + target + " 即可秒出MV画面");
-                      centerTitleBox.setVisibility(View.GONE);
-                      waveView.setVisibility(View.GONE);
-                      playerView.setVisibility(View.VISIBLE);
-                  }
-
-                  exoPlayer.setMediaItem(MediaItem.fromUri(Uri.parse(finalUrl)));
-                  exoPlayer.prepare();
-                  exoPlayer.play();
-                  applyVocalModeHardware(currentVocalMode);
-              }
-
-              private File findInLocalStorage(String target) {
-                  if (target == null || target.isEmpty()) return null;
-                  if (target.startsWith("/")) {
-                      File abs = new File(target);
-                      if (abs.exists()) return abs;
-                  }
-                  String baseName = new File(target).getName().toLowerCase();
-                  synchronized (localMediaIndex) {
-                      if (localMediaIndex.containsKey(baseName)) return localMediaIndex.get(baseName);
-                      if (localMediaIndex.containsKey(baseName + ".mp4")) return localMediaIndex.get(baseName + ".mp4");
-                      if (localMediaIndex.containsKey(baseName + ".mkv")) return localMediaIndex.get(baseName + ".mkv");
-                  }
-                  return null;
-              }
-
-              private void showCheerBanner(String msg) {
-                  tvCheerOverlay.setText(msg);
-                  tvCheerOverlay.setVisibility(View.VISIBLE);
-                  uiHandler.removeCallbacks(hideCheerTask);
-                  uiHandler.postDelayed(hideCheerTask, 3400);
-              }
-
-              private final Runnable hideCheerTask = () -> tvCheerOverlay.setVisibility(View.GONE);
-
-              private void pollStaticMailboxAsync() {
-                  new Thread(() -> {
-                      try {
-                          String url = API_BASE + "?ajax=poll&box=" + BOX_CODE + "&_t=" + System.currentTimeMillis();
-                          HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                          c.setConnectTimeout(2500);
-                          c.setReadTimeout(2500);
-                          BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8));
-                          StringBuilder sb = new StringBuilder();
-                          String line;
-                          while ((line = br.readLine()) != null) sb.append(line);
-                          br.close();
-                          c.disconnect();
-
-                          final JSONObject st = new JSONObject(sb.toString());
-                          if (!st.optBoolean("ok", false)) return;
-
-                          uiHandler.post(() -> applyMailboxState(st));
-                      } catch (Exception ignored) {}
-                  }).start();
-              }
-
-              private void applyMailboxState(JSONObject st) {
-                  int wStyle = st.optInt("wave_style", 1);
-                  if (wStyle != currentWaveStyle) {
-                      currentWaveStyle = wStyle;
-                      waveView.setWaveStyle(currentWaveStyle);
-                  }
-                  localBaseUrl = st.optString("local_base_url", localBaseUrl);
-
-                  int vol = Math.max(0, Math.min(100, st.optInt("volume_val", 80)));
-                  if (exoPlayer != null) exoPlayer.setVolume(vol / 100f);
-
-                  String voc = st.optString("vocal_mode", "orig");
-                  JSONArray qArr = st.optJSONArray("queue");
-                  String nextTitle = "欢迎扫码点歌";
-                  if (qArr != null && qArr.length() > 1) {
-                      JSONObject nxtObj = qArr.optJSONObject(1);
-                      if (nxtObj != null) nextTitle = nxtObj.optString("title", "") + " (" + nxtObj.optString("artist", "") + ")";
-                  }
-                  String vocBadge = "acc".equals(voc) ? "🎹 伴奏" : ("phase".equals(currentVocalMode) ? "✨ 消人声" : "🎤 原唱");
-                  tvVocalNextPill.setText(vocBadge + "  ·  下一首：" + nextTitle);
-
-                  JSONObject curObj = st.optJSONObject("current");
-                  int incomingId = (curObj != null) ? curObj.optInt("id", 0) : 0;
-                  if (incomingId != currentQueueId) {
-                      currentVocalMode = voc;
-                      startQueueItemPlayback(curObj);
-                  }
-
-                  long seq = st.optLong("cmd_seq", 0);
-                  if (seq > 0 && seq != lastCmdSeq) {
-                      boolean first = (lastCmdSeq == 0);
-                      lastCmdSeq = seq;
-                      if (!first) {
-                          String act = st.optString("cmd_action", "");
-                          String pay = st.optString("cmd_payload", "");
-                          if ("VOCAL".equals(act)) {
-                              applyVocalModeHardware(pay);
-                              showCheerBanner("acc".equals(pay) ? "🎹 已切换纯伴奏声道" : "🎤 已恢复原唱声道");
-                          } else if ("REPLAY".equals(act)) {
-                              if (exoPlayer != null) { exoPlayer.seekTo(0); exoPlayer.play(); }
-                              showCheerBanner("🔄 重新开始演唱");
-                          } else if ("PAUSE_TOG".equals(act)) {
-                              if (exoPlayer != null) {
-                                  if (exoPlayer.isPlaying()) exoPlayer.pause();
-                                  else exoPlayer.play();
-                              }
-                          } else if ("CHEER".equals(act) && !pay.isEmpty()) {
-                              showCheerBanner(pay);
-                          } else if ("CAST_SYNC".equals(act)) {
-                              showCheerBanner("📺 Bozz Sound iPad 控台已联动！");
-                          } else if ("RESCAN".equals(act)) {
-                              scanLocalAndUsbStorageAsync(true);
-                              showCheerBanner("🔍 正在重新扫描本机与 U 盘曲库...");
-                          } else if ("TV_EXIT".equals(act)) {
-                              finish();
-                          }
-                      }
-                  }
-              }
-
-              private void postControlAsync(final String ajaxAct, final String formBody) {
-                  new Thread(() -> {
-                      try {
-                          postRaw(API_BASE + "?ajax=" + ajaxAct + "&box=" + BOX_CODE, "box=" + BOX_CODE + "&" + formBody);
-                      } catch (Exception ignored) {}
-                  }).start();
-              }
-
-              private void postRaw(String urlStr, String body) throws Exception {
-                  HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
-                  c.setRequestMethod("POST");
-                  c.setDoOutput(true);
-                  c.setConnectTimeout(3000);
-                  c.setReadTimeout(3000);
-                  c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-                  byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
-                  OutputStream os = c.getOutputStream();
-                  os.write(bytes);
-                  os.flush();
-                  os.close();
-                  c.getInputStream().close();
-                  c.disconnect();
-              }
-
-              @Override
-              public boolean onKeyDown(int keyCode, KeyEvent event) {
-                  if (keyCode == KeyEvent.KEYCODE_BACK) {
-                      long now = System.currentTimeMillis();
-                      if (now - lastBackPressMs < 2200) {
-                          finish();
-                      } else {
-                          lastBackPressMs = now;
-                          Toast.makeText(this, "再按一次【返回键】退回天空吧主桌面", Toast.LENGTH_SHORT).show();
-                      }
-                      return true;
-                  }
-                  if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                      currentWaveStyle = (currentWaveStyle <= 1) ? 9 : (currentWaveStyle - 1);
-                      waveView.setWaveStyle(currentWaveStyle);
-                      showCheerBanner("🌊 动态声波艺术 #" + currentWaveStyle);
-                      postControlAsync("control", "cmd=wave&val=" + currentWaveStyle);
-                      return true;
-                  }
-                  if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                      currentWaveStyle = (currentWaveStyle >= 9) ? 1 : (currentWaveStyle + 1);
-                      waveView.setWaveStyle(currentWaveStyle);
-                      showCheerBanner("🌊 动态声波艺术 #" + currentWaveStyle);
-                      postControlAsync("control", "cmd=wave&val=" + currentWaveStyle);
-                      return true;
-                  }
-                  if (keyCode == KeyEvent.KEYCODE_DPAD_UP) {
-                      String nxt = "orig".equals(currentVocalMode) ? "acc" : ("acc".equals(currentVocalMode) ? "phase" : "orig");
-                      applyVocalModeHardware(nxt);
-                      String tip = "acc".equals(nxt) ? "🎹 伴奏模式 (右声道/伴奏轨)"
-                              : ("phase".equals(nxt) ? "✨ 强力消人声伴奏 (普通MV适用)" : "🎤 原唱模式");
-                      showCheerBanner(tip);
-                      if (!"phase".equals(nxt)) postControlAsync("control", "cmd=vocal&val=" + nxt);
-                      return true;
-                  }
-                  if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                      qrCardBox.setVisibility(qrCardBox.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
-                      return true;
-                  }
-                  if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                      if (currentQueueId > 0) {
-                          showCheerBanner("⏭ 正在切下一首歌...");
-                          postControlAsync("queue_op", "op=next");
-                      }
-                      return true;
-                  }
-                  if (keyCode == KeyEvent.KEYCODE_MENU) {
-                      scanLocalAndUsbStorageAsync(true);
-                      showCheerBanner("🔍 正在自动扫描本机与 U 盘曲库并同步上云...");
-                      return true;
-                  }
-                  return super.onKeyDown(keyCode, event);
+              private void hideSystemUI() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_FULLSCREEN
+                  );
               }
 
               @Override
               protected void onResume() {
                   super.onResume();
-                  hideSystemBars();
-                  activePolling = true;
-                  uiHandler.removeCallbacks(pollTask);
-                  uiHandler.post(pollTask);
+                  hideSystemUI();
               }
 
               @Override
-              protected void onPause() {
-                  super.onPause();
-                  activePolling = false;
-                  uiHandler.removeCallbacks(pollTask);
-                  if (exoPlayer != null) exoPlayer.pause();
+              public boolean onKeyDown(int keyCode, KeyEvent event) {
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT || keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) {
+                      webView.evaluateJavascript("window.remoteSkipNext && window.remoteSkipNext();", null);
+                      return true;
+                  }
+                  if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                      webView.evaluateJavascript("window.remoteTogglePause && window.remoteTogglePause();", null);
+                      return true;
+                  }
+                  return super.onKeyDown(keyCode, event);
               }
 
-              @Override
-              protected void onDestroy() {
-                  activePolling = false;
-                  uiHandler.removeCallbacks(pollTask);
-                  if (exoPlayer != null) {
-                      exoPlayer.release();
-                      exoPlayer = null;
+              public class TvNativeBridge {
+                  @JavascriptInterface
+                  public String getLanIp() {
+                      try {
+                          Enumeration<NetworkInterface> en = NetworkInterface.getNetworkInterfaces();
+                          while (en.hasMoreElements()) {
+                              NetworkInterface intf = en.nextElement();
+                              Enumeration<InetAddress> addrs = intf.getInetAddresses();
+                              while (addrs.hasMoreElements()) {
+                                  InetAddress addr = addrs.nextElement();
+                                  if (!addr.isLoopbackAddress() && addr instanceof Inet4Address) {
+                                      String ip = addr.getHostAddress();
+                                      if (ip != null && ip.startsWith("192.168.")) return ip;
+                                  }
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      return "";
                   }
-                  if (ytWebView != null) {
-                      ytWebView.destroy();
-                      ytWebView = null;
+
+                  @JavascriptInterface
+                  public void setSystemVolume(int pct) {
+                      if (audioManager == null) return;
+                      int max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                      int target = Math.max(0, Math.min(max, Math.round((pct / 100f) * max)));
+                      audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0);
                   }
-                  super.onDestroy();
+
+                  @JavascriptInterface
+                  public boolean launchSmartTubeFallback(String videoId) {
+                      try {
+                          Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=" + videoId));
+                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          String[] pkgs = {"com.teamsmart.videomanager.tv", "org.smarttube.stable", "com.liskovsoft.smarttubetv.beta"};
+                          for (String pkg : pkgs) {
+                              Intent test = new Intent(intent);
+                              test.setPackage(pkg);
+                              if (test.resolveActivity(getPackageManager()) != null) {
+                                  startActivity(test);
+                                  return true;
+                              }
+                          }
+                      } catch (Exception ignored) {}
+                      return false;
+                  }
+
+                  @JavascriptInterface
+                  public String scanUsbSongs() {
+                      List<String> found = new ArrayList<>();
+                      File[] roots = {new File("/storage"), new File("/mnt/media_rw")};
+                      for (File r : roots) {
+                          scanDir(r, 0, found);
+                      }
+                      StringBuilder sb = new StringBuilder();
+                      for (String s : found) sb.append(s).append("\n");
+                      return sb.toString();
+                  }
+
+                  private void scanDir(File dir, int depth, List<String> out) {
+                      if (dir == null || !dir.exists() || depth > 4 || out.size() >= 300) return;
+                      File[] files = dir.listFiles();
+                      if (files == null) return;
+                      for (File f : files) {
+                          if (f.isDirectory()) {
+                              if (!f.getName().startsWith(".")) scanDir(f, depth + 1, out);
+                          } else {
+                              String n = f.getName().toLowerCase();
+                              if (n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".mp3") || n.endsWith(".flac")) {
+                                  out.add("file://" + f.getAbsolutePath());
+                              }
+                          }
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void exitToHome() {
+                      runOnUiThread(() -> finish());
+                  }
               }
           }
-          """)
-          PYEOF
+          EOF
+          cat << 'EOF' > bozz_tv_app/app/src/main/assets/tv_stage.html
+          <!DOCTYPE html>
+          <html lang="zh-CN">
+          <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Bozz Sound 4K Stage V4.1</title>
+              <style>
+                  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+                  html, body {
+                      width: 100vw; height: 100vh; overflow: hidden;
+                      background: #090705; color: #FAF3E8;
+                      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Kantumruy Pro", sans-serif;
+                      user-select: none; cursor: none;
+                  }
 
+                  /* 1. 底层：KTV MV 与本地视频舞台（支持 100% / 110% 去黑边 / 120% 特写 / 铺满） */
+                  #videoLayer {
+                      position: fixed; inset: 0; z-index: 10;
+                      display: flex; align-items: center; justify-content: center;
+                      background: #090705; overflow: hidden;
+                  }
+                  #mediaScaler {
+                      width: 100%; height: 100%;
+                      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+                      transform-origin: center center;
+                  }
+                  #mediaScaler.zoom-fit  { transform: scale(1); }
+                  #mediaScaler.zoom-z110 { transform: scale(1.10); }
+                  #mediaScaler.zoom-z120 { transform: scale(1.22); }
+                  #mediaScaler.zoom-fill { transform: scale(1.05, 1.14); }
+                  #ytMountWrap, #ytMountWrap iframe, #localVideoEl {
+                      width: 100%; height: 100%; border: none; display: block;
+                  }
+                  #localVideoEl { object-fit: contain; background: #000; }
+                  #mediaScaler.zoom-fill #localVideoEl { object-fit: cover; }
+
+                  /* 2. 中层：空闲迎宾 & 纯音乐 9 款 4K 动态声波艺术舞台 */
+                  #waveBackdrop {
+                      position: fixed; inset: 0; z-index: 20;
+                      background: radial-gradient(circle at 50% 35%, #231B13 0%, #110D09 58%, #070504 100%);
+                      display: flex; flex-direction: column; align-items: center; justify-content: center;
+                      transition: opacity 0.5s ease;
+                  }
+                  #waveBackdrop.transparent-over-video {
+                      background: transparent; pointer-events: none;
+                  }
+                  #idleBrandHero {
+                      text-align: center; z-index: 22; margin-bottom: 4vh;
+                      transition: opacity 0.4s ease;
+                  }
+                  .hero-emblem {
+                      display: inline-flex; align-items: center; justify-content: center;
+                      width: 74px; height: 74px; border-radius: 22px;
+                      background: linear-gradient(145deg, #2A2118, #140F0B);
+                      border: 2px solid rgba(229, 193, 128, 0.55);
+                      color: #F4DCB2; font-family: Georgia, serif; font-size: 36px; font-weight: 900;
+                      box-shadow: 0 18px 45px rgba(0,0,0,0.6); margin-bottom: 16px;
+                  }
+                  .hero-title {
+                      font-family: "Optima", Georgia, serif; font-size: 46px; font-weight: 800;
+                      letter-spacing: 0.16em; color: #FAF3E8;
+                      text-shadow: 0 6px 24px rgba(0,0,0,0.7);
+                  }
+                  .hero-sub {
+                      margin-top: 10px; font-size: 19px; font-weight: 600;
+                      letter-spacing: 0.12em; color: #D5AE6A;
+                  }
+                  #waveCanvas {
+                      position: fixed; left: 0; bottom: 0; width: 100vw; height: 44vh; z-index: 21;
+                      pointer-events: none;
+                  }
+
+                  /* 3. 顶层：相册照片电影感柔光轮播层（开启 party 模式时盖在画面上，底层音乐丝毫不断！） */
+                  #partyGalleryLayer {
+                      position: fixed; inset: 0; z-index: 40;
+                      background: #0B0907; display: none; overflow: hidden;
+                  }
+                  #partyGalleryLayer.active { display: block; }
+                  .party-blur-bg {
+                      position: absolute; inset: -40px;
+                      background-size: cover; background-position: center;
+                      filter: blur(36px) brightness(0.45); transform: scale(1.12);
+                      transition: background-image 1s ease;
+                  }
+                  .party-slide-img {
+                      position: absolute; inset: 0; margin: auto;
+                      max-width: 92vw; max-height: 88vh; object-fit: contain;
+                      border-radius: 18px;
+                      box-shadow: 0 28px 80px rgba(0,0,0,0.75);
+                      opacity: 0; transform: scale(1.0);
+                      transition: opacity 1.1s ease, transform 9s linear;
+                  }
+                  .party-slide-img.visible {
+                      opacity: 1; transform: scale(1.065);
+                  }
+                  #partyBannerRibbon {
+                      position: absolute; left: 48px; top: 42px; z-index: 45;
+                      display: none; align-items: center; gap: 12px;
+                      padding: 14px 28px; border-radius: 99px;
+                      background: rgba(20, 15, 11, 0.82); backdrop-filter: blur(18px);
+                      border: 1.5px solid rgba(229, 193, 128, 0.55);
+                      color: #F4DCB2; font-size: 26px; font-weight: 800;
+                      box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+                  }
+
+                  /* 4. 顶部 OSD 跑马灯信息舱 & 右下角常驻扫码角标 */
+                  #topHudBar {
+                      position: fixed; top: 28px; right: 38px; left: 38px; z-index: 60;
+                      display: flex; align-items: center; justify-content: space-between;
+                      pointer-events: none;
+                  }
+                  .now-pill {
+                      display: inline-flex; align-items: center; gap: 14px;
+                      padding: 11px 24px; border-radius: 99px;
+                      background: rgba(18, 14, 10, 0.76); backdrop-filter: blur(16px);
+                      border: 1px solid rgba(229, 193, 128, 0.36);
+                      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+                      max-width: 68vw;
+                  }
+                  .pulse-dot {
+                      width: 11px; height: 11px; border-radius: 50%;
+                      background: #10B981; box-shadow: 0 0 12px #10B981; flex-shrink: 0;
+                  }
+                  .now-text-main {
+                      font-size: 21px; font-weight: 800; color: #FAF3E8;
+                      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  }
+                  .next-pill {
+                      padding: 9px 20px; border-radius: 99px;
+                      background: rgba(18, 14, 10, 0.72); backdrop-filter: blur(14px);
+                      border: 1px solid rgba(255, 255, 255, 0.14);
+                      font-size: 17px; font-weight: 700; color: #E5C180;
+                      max-width: 28vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  }
+
+                  #cornerQrCard {
+                      position: fixed; right: 34px; bottom: 30px; z-index: 60;
+                      display: flex; align-items: center; gap: 12px;
+                      padding: 10px 14px 10px 10px; border-radius: 18px;
+                      background: rgba(18, 14, 10, 0.78); backdrop-filter: blur(16px);
+                      border: 1px solid rgba(229, 193, 128, 0.38);
+                      box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+                  }
+                  #cornerQrCard img {
+                      width: 74px; height: 74px; border-radius: 10px; background: #FFF; padding: 4px; display: block;
+                  }
+                  .qr-caption { font-size: 14px; font-weight: 800; line-height: 1.4; color: #F4DCB2; }
+                  .qr-sub { font-size: 11.5px; color: rgba(250,243,232,0.7); font-weight: 600; }
+
+                  /* 5. 🥂 祝酒霸屏弹幕 & 🎂 生日/香槟全场高光庆典层 */
+                  #cheerDanmuStage {
+                      position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden;
+                  }
+                  .cheer-bubble {
+                      position: absolute; right: -600px;
+                      padding: 14px 32px; border-radius: 99px;
+                      background: linear-gradient(135deg, rgba(28,21,15,0.92), rgba(18,13,9,0.92));
+                      border: 2px solid #E5C180; color: #FAF3E8;
+                      font-size: 32px; font-weight: 900; white-space: nowrap;
+                      box-shadow: 0 16px 40px rgba(0,0,0,0.65);
+                      animation: flyAcross 11s linear forwards;
+                  }
+                  @keyframes flyAcross {
+                      0%   { transform: translateX(0); }
+                      100% { transform: translateX(-165vw); }
+                  }
+
+                  #spotlightOverlay {
+                      position: fixed; inset: 0; z-index: 90; display: none;
+                      flex-direction: column; align-items: center; justify-content: center;
+                      background: radial-gradient(circle at center, rgba(38, 24, 12, 0.88), rgba(8, 6, 4, 0.94));
+                      backdrop-filter: blur(14px); text-align: center;
+                  }
+                  #spotlightOverlay.active { display: flex; }
+                  #fxCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+                  .spot-icon { font-size: 96px; margin-bottom: 16px; z-index: 2; }
+                  .spot-main {
+                      font-family: "Optima", Georgia, serif; font-size: 68px; font-weight: 900;
+                      background: linear-gradient(135deg, #FFF6DF 0%, #E5C180 50%, #C59648 100%);
+                      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+                      letter-spacing: 0.08em; z-index: 2;
+                  }
+                  .spot-sub { font-size: 28px; font-weight: 700; color: #FAF3E8; margin-top: 14px; z-index: 2; }
+              </style>
+          </head>
+          <body>
+
+          <!-- 1. 视频舞台层 -->
+          <div id="videoLayer">
+              <div id="mediaScaler" class="zoom-fit">
+                  <div id="ytMountWrap" style="display:none;"></div>
+                  <video id="localVideoEl" style="display:none;" playsinline autoplay></video>
+              </div>
+          </div>
+
+          <!-- 2. 4K 动态声波与空闲迎宾舞台 -->
+          <div id="waveBackdrop">
+              <div id="idleBrandHero">
+                  <div class="hero-emblem">B</div>
+                  <div class="hero-title">FUNG YUET · SKY BAR</div>
+                  <div class="hero-sub">枫悦天空吧巨幕音乐系统 · 手机扫码即刻点歌上屏</div>
+              </div>
+              <canvas id="waveCanvas"></canvas>
+          </div>
+
+          <!-- 3. 相册照片柔光轮播层（音画分离：盖住画面展示照片，底层音乐继续响！） -->
+          <div id="partyGalleryLayer">
+              <div class="party-blur-bg" id="partyBlurBg"></div>
+              <img class="party-slide-img" id="partyImgA" alt="">
+              <img class="party-slide-img" id="partyImgB" alt="">
+              <div id="partyBannerRibbon"></div>
+          </div>
+
+          <!-- 4. 顶部状态栏 & 右下角餐桌扫码卡 -->
+          <div id="topHudBar">
+              <div class="now-pill">
+                  <span class="pulse-dot"></span>
+                  <div class="now-text-main" id="hudNowTxt">✨ 枫悦天空吧 · 等待点歌</div>
+              </div>
+              <div class="next-pill" id="hudNextTxt" style="display:none;"></div>
+          </div>
+
+          <div id="cornerQrCard">
+              <img id="qrImgEl" src="https://fy9999.top/tv_cast_api.php?action=qr&data=https%3A%2F%2Ffy9999.top%2Fbozz_sound.php%3Fbox%3Dsky_bar%26guest%3D1"
+                   onerror="this.onerror=null;this.src='https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=2&data=https%3A%2F%2Ffy9999.top%2Fbozz_sound.php%3Fbox%3Dsky_bar%26guest%3D1';" alt="QR">
+              <div>
+                  <div class="qr-caption">扫码点歌 / 传相册</div>
+                  <div class="qr-sub">Scan to Queue Songs</div>
+                  <div class="qr-sub" id="hudIpTxt" style="color:#E5C180;margin-top:2px;">Sky Bar 100"</div>
+              </div>
+          </div>
+
+          <!-- 5. 祝酒弹幕与全场高光庆典特效 -->
+          <div id="cheerDanmuStage"></div>
+          <div id="spotlightOverlay">
+              <canvas id="fxCanvas"></canvas>
+              <div class="spot-icon" id="spotIcon">🎂</div>
+              <div class="spot-main" id="spotMain">HAPPY BIRTHDAY</div>
+              <div class="spot-sub" id="spotSub">枫悦天空吧 · 祝您生日快乐，岁岁璀璨！</div>
+          </div>
+
+          <script src="https://www.youtube.com/iframe_api" async></script>
+          <script>
+              const API_BASE = 'https://fy9999.top/bozz_sound.php';
+              const BOX_CODE = 'sky_bar';
+
+              let tvLanIp        = '';
+              let activeQueueId  = 0;
+              let activeTarget   = '';
+              let activeSrcType  = '';
+              let lastCmdSeq     = 0;
+              let waveStyle      = 1;
+              let vocalMode      = 'orig';
+              let isPausedState  = 0;
+              let ytPlayer       = null;
+              let ytApiReady     = false;
+              let pendingYtLoad  = null;
+              let endingLockId   = 0;
+
+              // 相册轮播状态
+              let partyPhotos    = [];
+              let partyIdx       = 0;
+              let partySlotA     = true;
+              let partyTimer     = null;
+              let partyIntervalS = 6;
+
+              // WebAudio 本地声道切换/相位消人声
+              let audioCtx = null, dryGain = null, wetPhaseGain = null, leftOnlyGain = null;
+
+              function onYouTubeIframeAPIReady() {
+                  ytApiReady = true;
+                  if (pendingYtLoad) {
+                      playYoutubeTrack(pendingYtLoad);
+                      pendingYtLoad = null;
+                  }
+              }
+
+              try {
+                  if (window.BozzNative && typeof BozzNative.getLanIp === 'function') {
+                      tvLanIp = BozzNative.getLanIp() || '';
+                      if (tvLanIp) document.getElementById('hudIpTxt').innerText = tvLanIp;
+                  }
+              } catch (_) {}
+
+              function resolveMediaUrl(target, baseUrl) {
+                  if (!target) return '';
+                  if (target.startsWith('http://') || target.startsWith('https://') || target.startsWith('file://')) return target;
+                  return (baseUrl || 'https://fy9999.top/uploads/bozz_party_tmp/sky_bar/') + encodeURIComponent(target);
+              }
+
+              // 🎵 精准上报自然播完（严格携带 op=ended 与 finished_id，绝不乱删队列！）
+              async function reportTrackEnded(finishedQueueId) {
+                  if (!finishedQueueId || endingLockId === finishedQueueId) return;
+                  endingLockId = finishedQueueId;
+                  try {
+                      const fd = new URLSearchParams();
+                      fd.append('box', BOX_CODE);
+                      fd.append('op', 'ended');
+                      fd.append('finished_id', String(finishedQueueId));
+                      const r = await fetch(`${API_BASE}?ajax=queue_op&box=${BOX_CODE}`, { method: 'POST', body: fd });
+                      const st = await r.json();
+                      if (st && st.ok) applyRoomState(st);
+                  } catch (_) {
+                      setTimeout(() => { if (endingLockId === finishedQueueId) endingLockId = 0; }, 3000);
+                  }
+              }
+
+              window.remoteSkipNext = async function() {
+                  try {
+                      const fd = new URLSearchParams();
+                      fd.append('box', BOX_CODE);
+                      fd.append('op', 'next');
+                      fd.append('ui_manual', '1');
+                      const r = await fetch(`${API_BASE}?ajax=queue_op&box=${BOX_CODE}`, { method: 'POST', body: fd });
+                      const st = await r.json();
+                      if (st && st.ok) applyRoomState(st);
+                  } catch (_) {}
+              };
+
+              window.remoteTogglePause = async function() {
+                  try {
+                      const fd = new URLSearchParams();
+                      fd.append('box', BOX_CODE);
+                      fd.append('cmd', 'pause_tog');
+                      await fetch(`${API_BASE}?ajax=control&box=${BOX_CODE}`, { method: 'POST', body: fd });
+                  } catch (_) {}
+              };
+
+              function stopAllPlayers() {
+                  const vid = document.getElementById('localVideoEl');
+                  vid.pause();
+                  vid.removeAttribute('src');
+                  vid.style.display = 'none';
+                  if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
+                      try { ytPlayer.stopVideo(); } catch (_) {}
+                  }
+                  document.getElementById('ytMountWrap').style.display = 'none';
+              }
+
+              function playYoutubeTrack(curObj) {
+                  if (!ytApiReady || !window.YT || !window.YT.Player) {
+                      pendingYtLoad = curObj;
+                      return;
+                  }
+                  const vidEl = document.getElementById('localVideoEl');
+                  vidEl.pause();
+                  vidEl.style.display = 'none';
+
+                  const wrap = document.getElementById('ytMountWrap');
+                  wrap.style.display = 'block';
+                  const startSec = Math.max(0, parseInt(curObj.resume_pos_sec || 0, 10));
+                  const qid = parseInt(curObj.id, 10);
+
+                  if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+                      ytPlayer.loadVideoById({ videoId: curObj.media_target, startSeconds: startSec });
+                      return;
+                  }
+
+                  wrap.innerHTML = '<div id="ytInnerPlayer"></div>';
+                  ytPlayer = new YT.Player('ytInnerPlayer', {
+                      videoId: curObj.media_target,
+                      playerVars: {
+                          autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3,
+                          modestbranding: 1, playsinline: 1, start: startSec,
+                          origin: 'https://fy9999.top'
+                      },
+                      events: {
+                          onReady: (ev) => {
+                              try { ev.target.playVideo(); } catch (_) {}
+                          },
+                          onStateChange: (ev) => {
+                              if (ev.data === 0) {
+                                  reportTrackEnded(activeQueueId);
+                              }
+                          },
+                          onError: (ev) => {
+                              // Error 101 / 150 代表版权方锁死网页嵌入：尝试唤起电视内置 SmartTube 播放，或延迟温和推进下一首
+                              const errCode = ev ? ev.data : 0;
+                              let launched = false;
+                              if ((errCode === 101 || errCode === 150) && window.BozzNative && BozzNative.launchSmartTubeFallback) {
+                                  try { launched = BozzNative.launchSmartTubeFallback(curObj.media_target); } catch (_) {}
+                              }
+                              if (!launched) {
+                                  setTimeout(() => reportTrackEnded(qid), 3500);
+                              }
+                          }
+                      }
+                  });
+              }
+
+              function hookLocalAudioVocalDsp(vid) {
+                  try {
+                      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                      if (audioCtx.state === 'suspended') audioCtx.resume();
+                      if (vid._dspHooked) { updateLocalVocalRouting(); return; }
+
+                      const src      = audioCtx.createMediaElementSource(vid);
+                      const splitter = audioCtx.createChannelSplitter(2);
+                      const mergerPh = audioCtx.createChannelMerger(2);
+                      const mergerL  = audioCtx.createChannelMerger(2);
+                      const invR     = audioCtx.createGain();
+                      dryGain        = audioCtx.createGain();
+                      wetPhaseGain   = audioCtx.createGain();
+                      leftOnlyGain   = audioCtx.createGain();
+
+                      // 1. 原唱直通
+                      src.connect(dryGain);
+                      dryGain.connect(audioCtx.destination);
+
+                      // 2. 传统 KTV 左声道伴奏复制到双声道
+                      src.connect(splitter);
+                      splitter.connect(mergerL, 0, 0);
+                      splitter.connect(mergerL, 0, 1);
+                      mergerL.connect(leftOnlyGain);
+                      leftOnlyGain.connect(audioCtx.destination);
+
+                      // 3. 立体声反相消中置人声 (L - R)
+                      invR.gain.value = -1;
+                      splitter.connect(mergerPh, 0, 0);
+                      splitter.connect(invR, 1);
+                      invR.connect(mergerPh, 0, 0);
+                      splitter.connect(mergerPh, 0, 1);
+                      invR.connect(mergerPh, 0, 1);
+                      mergerPh.connect(wetPhaseGain);
+                      wetPhaseGain.connect(audioCtx.destination);
+
+                      vid._dspHooked = true;
+                      updateLocalVocalRouting();
+                  } catch (_) {}
+              }
+
+              function updateLocalVocalRouting() {
+                  if (!dryGain || !wetPhaseGain || !leftOnlyGain) return;
+                  dryGain.gain.value      = (vocalMode === 'orig')  ? 1.0  : 0.0;
+                  leftOnlyGain.gain.value = (vocalMode === 'acc')   ? 1.05 : 0.0;
+                  wetPhaseGain.gain.value = (vocalMode === 'phase') ? 1.35 : 0.0;
+              }
+
+              function playLocalTrack(curObj, baseUrl) {
+                  if (ytPlayer && typeof ytPlayer.stopVideo === 'function') {
+                      try { ytPlayer.stopVideo(); } catch (_) {}
+                  }
+                  document.getElementById('ytMountWrap').style.display = 'none';
+
+                  const vid = document.getElementById('localVideoEl');
+                  const url = resolveMediaUrl(curObj.media_target, baseUrl);
+                  const startSec = Math.max(0, parseInt(curObj.resume_pos_sec || 0, 10));
+                  const qid = parseInt(curObj.id, 10);
+
+                  vid.crossOrigin = 'anonymous';
+                  vid.style.display = 'block';
+                  vid.src = url;
+                  vid.onloadedmetadata = () => {
+                      if (startSec > 0 && startSec < (vid.duration || 99999)) {
+                          vid.currentTime = startSec;
+                      }
+                      vid.play().catch(() => {});
+                      if (!url.startsWith('file://')) hookLocalAudioVocalDsp(vid);
+                  };
+                  vid.onended = () => reportTrackEnded(qid);
+                  vid.onerror = () => setTimeout(() => reportTrackEnded(qid), 3000);
+              }
+
+              // 📸 派对相册轮播引擎（完全独立于底层播放器，换照片时底层音乐丝毫不断！）
+              function syncPartySlideshow(st) {
+                  const layer  = document.getElementById('partyGalleryLayer');
+                  const ribbon = document.getElementById('partyBannerRibbon');
+                  const bannerTxt = (st.party_banner || '').trim();
+                  if (bannerTxt) {
+                      ribbon.style.display = 'inline-flex';
+                      ribbon.innerText = bannerTxt;
+                  } else {
+                      ribbon.style.display = 'none';
+                  }
+
+                  const isParty = (st.stage_mode === 'party') && Array.isArray(st.party_photos) && st.party_photos.length > 0;
+                  // 注意：如果当前正在插播有声短视频 (is_interlude=1)，暂时让出顶层给插播视频展示，播完自动恢复相册！
+                  const isInterludeNow = st.current && parseInt(st.current.is_interlude || 0, 10) === 1;
+
+                  if (!isParty || isInterludeNow) {
+                      layer.classList.remove('active');
+                      clearInterval(partyTimer);
+                      partyTimer = null;
+                      return;
+                  }
+
+                  const newList = st.party_photos;
+                  const newInv  = Math.max(3, parseInt(st.party_interval || 6, 10));
+                  const listChanged = JSON.stringify(newList) !== JSON.stringify(partyPhotos);
+                  partyPhotos = newList;
+
+                  if (!layer.classList.contains('active') || listChanged || newInv !== partyIntervalS || !partyTimer) {
+                      layer.classList.add('active');
+                      partyIntervalS = newInv;
+                      clearInterval(partyTimer);
+                      showNextPartyPhoto();
+                      partyTimer = setInterval(showNextPartyPhoto, partyIntervalS * 1000);
+                  }
+              }
+
+              function showNextPartyPhoto() {
+                  if (!partyPhotos.length) return;
+                  const url = partyPhotos[partyIdx % partyPhotos.length];
+                  partyIdx++;
+
+                  document.getElementById('partyBlurBg').style.backgroundImage = `url("${url}")`;
+                  const imgA = document.getElementById('partyImgA');
+                  const imgB = document.getElementById('partyImgB');
+                  const showEl = partySlotA ? imgA : imgB;
+                  const hideEl = partySlotA ? imgB : imgA;
+                  partySlotA = !partySlotA;
+
+                  showEl.classList.remove('visible');
+                  showEl.src = url;
+                  showEl.onload = () => {
+                      hideEl.classList.remove('visible');
+                      requestAnimationFrame(() => showEl.classList.add('visible'));
+                  };
+              }
+
+              function spawnCheerDanmu(text) {
+                  if (!text) return;
+                  const stage = document.getElementById('cheerDanmuStage');
+                  const el = document.createElement('div');
+                  el.className = 'cheer-bubble';
+                  el.style.top = (12 + Math.floor(Math.random() * 52)) + 'vh';
+                  el.innerText = text;
+                  stage.appendChild(el);
+                  setTimeout(() => el.remove(), 11500);
+              }
+
+              let spotParticles = [], spotAnimId = null;
+              function setSpotlightMode(mode, bannerHint) {
+                  const ov = document.getElementById('spotlightOverlay');
+                  if (!mode || mode === 'off') {
+                      ov.classList.remove('active');
+                      cancelAnimationFrame(spotAnimId);
+                      return;
+                  }
+                  if (mode === 'birthday') {
+                      document.getElementById('spotIcon').innerText = '🎂';
+                      document.getElementById('spotMain').innerText = 'HAPPY BIRTHDAY';
+                      document.getElementById('spotSub').innerText  = bannerHint || '枫悦天空吧 · 祝寿星生日快乐，万事胜意！';
+                  } else {
+                      document.getElementById('spotIcon').innerText = '🍾';
+                      document.getElementById('spotMain').innerText = 'ROYAL CHAMPAGNE';
+                      document.getElementById('spotSub').innerText  = bannerHint || '皇家香槟尊享时刻 · 敬全场尊贵来宾！';
+                  }
+                  ov.classList.add('active');
+                  startGoldFireworks();
+              }
+
+              function startGoldFireworks() {
+                  cancelAnimationFrame(spotAnimId);
+                  const cvs = document.getElementById('fxCanvas');
+                  const ctx = cvs.getContext('2d');
+                  cvs.width = window.innerWidth; cvs.height = window.innerHeight;
+                  spotParticles = Array.from({ length: 90 }, () => ({
+                      x: Math.random() * cvs.width,
+                      y: Math.random() * cvs.height,
+                      r: 2 + Math.random() * 4.5,
+                      vy: -1.2 - Math.random() * 2.6,
+                      vx: (Math.random() - 0.5) * 1.6,
+                      a: 0.4 + Math.random() * 0.6
+                  }));
+                  (function loopFx() {
+                      ctx.clearRect(0, 0, cvs.width, cvs.height);
+                      spotParticles.forEach(p => {
+                          p.x += p.vx; p.y += p.vy;
+                          if (p.y < -10) { p.y = cvs.height + 10; p.x = Math.random() * cvs.width; }
+                          ctx.beginPath();
+                          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                          ctx.fillStyle = `rgba(244, 220, 178, ${p.a})`;
+                          ctx.fill();
+                      });
+                      spotAnimId = requestAnimationFrame(loopFx);
+                  })();
+              }
+
+              function applyRoomState(st) {
+                  waveStyle  = parseInt(st.wave_style || 1, 10);
+                  vocalMode  = st.vocal_mode || 'orig';
+                  updateLocalVocalRouting();
+
+                  // 画面缩放去黑边
+                  const scaler = document.getElementById('mediaScaler');
+                  scaler.className = 'zoom-' + (st.video_zoom || 'fit');
+
+                  // 音量同步
+                  const vol = Math.max(0, Math.min(100, parseInt(st.volume_val ?? 80, 10)));
+                  if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
+                      try { ytPlayer.setVolume(vol); } catch (_) {}
+                  }
+                  const vid = document.getElementById('localVideoEl');
+                  vid.volume = vol / 100;
+                  if (window.BozzNative && BozzNative.setSystemVolume) {
+                      try { BozzNative.setSystemVolume(vol); } catch (_) {}
+                  }
+
+                  // 即时动作指令序列响应
+                  const cSeq = parseInt(st.cmd_seq || 0, 10);
+                  if (lastCmdSeq !== 0 && cSeq !== lastCmdSeq) {
+                      const act = st.cmd_action || '';
+                      const pay = st.cmd_payload || '';
+                      if (act === 'CHEER') spawnCheerDanmu(pay);
+                      else if (act === 'SPOTLIGHT') setSpotlightMode(pay, st.party_banner);
+                      else if (act === 'PARTY_WIPE') setSpotlightMode('off', '');
+                      else if (act === 'REPLAY') {
+                          if (activeSrcType === 'youtube' && ytPlayer && ytPlayer.seekTo) ytPlayer.seekTo(0, true);
+                          else { vid.currentTime = 0; vid.play().catch(() => {}); }
+                      } else if (act === 'TV_EXIT' && window.BozzNative) {
+                          BozzNative.exitToHome();
+                      } else if (act === 'RESCAN' && window.BozzNative) {
+                          const lines = BozzNative.scanUsbSongs();
+                          if (lines) {
+                              const fd = new URLSearchParams();
+                              fd.append('box', BOX_CODE);
+                              fd.append('lines', lines);
+                              fetch(`${API_BASE}?ajax=batch_add_local&box=${BOX_CODE}`, { method: 'POST', body: fd }).catch(() => {});
+                          }
+                      }
+                  }
+                  lastCmdSeq = cSeq;
+
+                  // 暂停 / 继续同步
+                  const newPaused = parseInt(st.is_paused || 0, 10);
+                  if (newPaused !== isPausedState) {
+                      isPausedState = newPaused;
+                      if (isPausedState === 1) {
+                          if (activeSrcType === 'youtube' && ytPlayer && ytPlayer.pauseVideo) ytPlayer.pauseVideo();
+                          else vid.pause();
+                      } else {
+                          if (activeSrcType === 'youtube' && ytPlayer && ytPlayer.playVideo) ytPlayer.playVideo();
+                          else if (activeQueueId > 0) vid.play().catch(() => {});
+                      }
+                  }
+
+                  // 相册轮播层同步（完全不打断下方音频）
+                  syncPartySlideshow(st);
+
+                  // 顶部 HUD 信息更新
+                  const cur = st.current;
+                  const q   = st.queue || [];
+                  const waveBg = document.getElementById('waveBackdrop');
+                  const heroEl = document.getElementById('idleBrandHero');
+
+                  if (!cur) {
+                      activeQueueId = 0;
+                      activeTarget  = '';
+                      stopAllPlayers();
+                      waveBg.style.opacity = '1';
+                      waveBg.classList.remove('transparent-over-video');
+                      heroEl.style.opacity = '1';
+                      document.getElementById('hudNowTxt').innerText = '✨ 枫悦天空吧 · 手机扫码即刻点歌上屏';
+                      document.getElementById('hudNextTxt').style.display = 'none';
+                      return;
+                  }
+
+                  const isInterlude = parseInt(cur.is_interlude || 0, 10) === 1;
+                  document.getElementById('hudNowTxt').innerText = isInterlude
+                      ? `🎬 派对短片插播：${cur.title} (播完自动恢复原曲)`
+                      : `🎙️ 正在播放：${cur.title} — ${cur.artist} (${cur.ordered_by || '吧台'})`;
+
+                  if (q.length > 1) {
+                      const nxt = q[1];
+                      const nxtEl = document.getElementById('hudNextTxt');
+                      nxtEl.style.display = 'block';
+                      nxtEl.innerText = (nxt.status === 'interrupted')
+                          ? `⏸️ 待恢复：${nxt.title}`
+                          : `⏭ 下一首：${nxt.title} (${q.length - 1}首待播)`;
+                  } else {
+                      document.getElementById('hudNextTxt').style.display = 'none';
+                  }
+
+                  const pureAudio = parseInt(cur.is_pure_music || 0, 10) === 1 || (st.stage_mode === 'chill');
+                  if (pureAudio && cur.source_type !== 'youtube') {
+                      waveBg.style.opacity = '1';
+                      waveBg.classList.remove('transparent-over-video');
+                      heroEl.style.opacity = '1';
+                  } else if (st.stage_mode === 'chill') {
+                      // 休闲电台模式：半透叠加流光声波在画面底部，氛围感拉满
+                      waveBg.style.opacity = '1';
+                      waveBg.classList.add('transparent-over-video');
+                      heroEl.style.opacity = '0';
+                  } else {
+                      waveBg.style.opacity = '0';
+                  }
+
+                  // 切歌检测：只有当队列当前曲目 ID 或目标真正变化时才加载新媒体，绝不误打断正在唱的歌！
+                  const curId = parseInt(cur.id, 10);
+                  if (curId !== activeQueueId || cur.media_target !== activeTarget) {
+                      activeQueueId = curId;
+                      activeTarget  = cur.media_target;
+                      activeSrcType = cur.source_type;
+                      endingLockId  = 0;
+                      isPausedState = 0;
+
+                      if (cur.source_type === 'youtube') {
+                          playYoutubeTrack(cur);
+                      } else {
+                          playLocalTrack(cur, st.local_base_url);
+                      }
+                  }
+              }
+
+              // 🌊 9 款 60FPS 4K 动态声波渲染引擎
+              (function start4KWaveArt() {
+                  const cvs = document.getElementById('waveCanvas');
+                  const ctx = cvs.getContext('2d');
+                  function fit() { cvs.width = window.innerWidth; cvs.height = Math.round(window.innerHeight * 0.44); }
+                  fit(); window.addEventListener('resize', fit);
+
+                  let t = 0;
+                  function draw() {
+                      t += 0.035;
+                      const w = cvs.width, h = cvs.height;
+                      ctx.clearRect(0, 0, w, h);
+
+                      const activeEnergy = activeQueueId > 0 && !isPausedState ? 1.0 : 0.45;
+                      const grad = ctx.createLinearGradient(0, 0, w, 0);
+                      grad.addColorStop(0, 'rgba(197, 150, 72, 0.25)');
+                      grad.addColorStop(0.5, 'rgba(244, 220, 178, 0.92)');
+                      grad.addColorStop(1, 'rgba(197, 150, 72, 0.25)');
+
+                      if (waveStyle === 2 || waveStyle === 4 || waveStyle === 7) {
+                          const bars = waveStyle === 7 ? 48 : 72;
+                          const step = w / bars;
+                          ctx.fillStyle = grad;
+                          for (let i = 0; i < bars; i++) {
+                              const amp = (Math.sin(i * 0.28 + t * 2.1) * 0.5 + 0.5) * (Math.cos(i * 0.13 - t * 1.4) * 0.5 + 0.5);
+                              const bh  = Math.max(8, amp * h * 0.72 * activeEnergy);
+                              const x   = i * step + step * 0.18;
+                              const bw  = step * 0.64;
+                              if (waveStyle === 4) {
+                                  ctx.fillRect(x, (h - bh) / 2, bw, bh);
+                              } else {
+                                  ctx.fillRect(x, h - bh - 12, bw, bh);
+                              }
+                          }
+                      } else if (waveStyle === 8) {
+                          ctx.fillStyle = '#F4DCB2';
+                          for (let i = 0; i < 90; i++) {
+                              const x = (i / 90) * w;
+                              const y = h * 0.55 + Math.sin(i * 0.22 + t * 2) * h * 0.28 * activeEnergy;
+                              ctx.beginPath();
+                              ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+                              ctx.fill();
+                          }
+                      } else {
+                          for (let layer = 0; layer < 3; layer++) {
+                              ctx.beginPath();
+                              ctx.moveTo(0, h);
+                              for (let x = 0; x <= w; x += 16) {
+                                  const y = h * 0.62
+                                      + Math.sin(x * 0.0045 + t * (1.3 + layer * 0.4)) * (38 + layer * 18) * activeEnergy
+                                      + Math.cos(x * 0.009 - t * 0.9) * 20 * activeEnergy;
+                                  ctx.lineTo(x, y);
+                              }
+                              ctx.lineTo(w, h);
+                              ctx.closePath();
+                              ctx.fillStyle = layer === 0 ? 'rgba(213, 174, 106, 0.26)' : (layer === 1 ? 'rgba(244, 220, 178, 0.18)' : 'rgba(158, 115, 47, 0.14)');
+                              ctx.fill();
+                          }
+                      }
+                      requestAnimationFrame(draw);
+                  }
+                  draw();
+              })();
+
+              // 每 1.5 秒极速轮询静态 JSON 信箱（自动上报本机局域网 IP，0 数据库负担）
+              setInterval(async () => {
+                  try {
+                      const r = await fetch(`${API_BASE}?ajax=poll&box=${BOX_CODE}&tv_ip=${encodeURIComponent(tvLanIp)}&_t=${Date.now()}`);
+                      const st = await r.json();
+                      if (st && st.ok) applyRoomState(st);
+                  } catch (_) {}
+              }, 1500);
+          </script>
+          </body>
+          </html>
+          EOF
+
+      - name: Build Release APK with Gradle
+        run: |
+          cd bozz_tv_app
           gradle assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../bozz_sound.apk
-          ls -lh ../bozz_sound.apk
 
-      - name: Upload bozz_sound.apk
+      - name: Upload Bozz Sound V4.1 APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Bozz_Sound_Masterpiece_APK
-          path: bozz_sound.apk
+          name: bozz_sound_v4.1_apk
+          path: bozz_tv_app/app/build/outputs/apk/release/app-release.apk
