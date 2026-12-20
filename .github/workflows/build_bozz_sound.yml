@@ -1124,13 +1124,18 @@ jobs:
               }, 1500);
           </script>
           </body>
+          </body>
           </html>
           EOF
 
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
       - name: Build Release APK with Gradle
-        run: |
-          cd bozz_tv_app
-          gradle assembleRelease --no-daemon
+        working-directory: bozz_tv_app
+        run: gradle assembleRelease --no-daemon
 
       - name: Upload Bozz Sound V4.1 APK Artifact
         uses: actions/upload-artifact@v4
